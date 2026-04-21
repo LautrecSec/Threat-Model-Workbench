@@ -1,6 +1,6 @@
 # Threat Model Workbench
 
-A single-file interactive threat modeling site for:
+A interactive threat modeling site for:
 
 - Cloud security
 - AI / ML security
