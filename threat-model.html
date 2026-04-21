@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Threat Model Workbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#262b34; --bg-rise:#2d333d; --bg-high:#38404b; --bg-hover:#434b58;
+  --line:#4f5664; --line-soft:#3d4450; --line-strong:#636d7d;
+  --text:#f3f1eb; --text-dim:#d0cbc0; --text-faint:#9f9a8f; --text-ghost:#6f6b63;
+  --gold:#d7b389; --gold-soft:#bd9568; --gold-deep:#8a6947; --gold-glow:rgba(215,179,137,0.16);
+  --danger:#de856a; --danger-soft:#96604e; --ok:#93b08d; --ok-soft:#5e7860; --info:#96aecf;
+  --stride-s:#d08c7e; --stride-t:#d7b389; --stride-r:#d0bc73; --stride-i:#93b08d; --stride-d:#96aecf; --stride-e:#b19acf;
+  --radius:10px; --radius-lg:18px;
+  --ease:cubic-bezier(0.22,0.61,0.36,1);
+  --shadow-sm:0 4px 10px rgba(8,12,18,0.12); --shadow-md:0 18px 42px rgba(8,12,18,0.22); --shadow-lg:0 28px 72px rgba(8,12,18,0.28);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Manrope',system-ui,sans-serif;font-size:15px;font-weight:500;line-height:1.62;overflow:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
+body::before{content:"";position:fixed;inset:0;background-image:radial-gradient(ellipse 960px 720px at 12% -6%,rgba(215,179,137,0.09),transparent 62%),radial-gradient(ellipse 820px 620px at 100% 100%,rgba(150,174,207,0.08),transparent 58%),linear-gradient(180deg,rgba(255,255,255,0.025),transparent 20%);pointer-events:none;z-index:0;}
+.serif{font-family:'Newsreader',Georgia,serif;font-weight:500;letter-spacing:-0.018em;}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;}
+.app{display:grid;grid-template-rows:62px 44px 1fr 26px;height:100vh;position:relative;z-index:1;}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 28px;border-bottom:1px solid rgba(255,255,255,0.06);background:rgba(38,43,52,0.8);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 8px 22px rgba(8,12,18,0.12);}
+.brand{display:flex;align-items:baseline;gap:18px;}
+.brand .mark{font-family:'Newsreader',serif;font-size:29px;font-weight:500;letter-spacing:-0.025em;color:var(--text);}
+.brand .mark em{color:var(--gold);font-style:italic;font-weight:500;}
+.brand .tag{font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:0.18em;color:var(--text-faint);padding-left:16px;border-left:1px solid var(--line);}
+.topbar-actions{display:flex;gap:8px;align-items:center;}
+.domain-switch{display:flex;background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.07);border-radius:999px;padding:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.03);}
+.domain-switch button{background:transparent;border:none;color:var(--text-dim);font-family:'Manrope',sans-serif;font-weight:700;font-size:13px;padding:6px 16px;cursor:pointer;letter-spacing:0.01em;transition:color 0.2s var(--ease),background 0.2s var(--ease),box-shadow 0.2s var(--ease);border-radius:999px;}
+.domain-switch button:hover{color:var(--text);}
+.domain-switch button.active{background:linear-gradient(180deg,#e1c29d,#d1ab7f);color:#252931;font-weight:800;box-shadow:0 8px 18px rgba(215,179,137,0.22);}
+.btn{background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.08);color:var(--text);font-family:'Manrope',sans-serif;font-weight:700;font-size:13px;padding:7px 14px;cursor:pointer;letter-spacing:0.01em;transition:all 0.2s var(--ease);border-radius:var(--radius);box-shadow:var(--shadow-sm);}
+.btn:hover{background:rgba(255,255,255,0.07);border-color:var(--line-strong);transform:translateY(-1px);}
+.btn:active{transform:translateY(0);}
+.btn.primary{background:linear-gradient(180deg,#e1c29d,#d1ab7f);color:#252931;border-color:#d1ab7f;font-weight:800;}
+.btn.primary:hover{background:linear-gradient(180deg,#e6caa8,#d8b289);}
+.btn.ghost{background:transparent;}
+.btn.danger{color:var(--danger);}
+.btn.danger:hover{border-color:var(--danger);}
+.btn.small{padding:5px 10px;font-size:12px;}
+.next-action-bar{display:flex;align-items:center;padding:0 28px;gap:16px;background:linear-gradient(to right,rgba(215,179,137,0.14),rgba(215,179,137,0.05) 42%,rgba(255,255,255,0.02));border-bottom:1px solid rgba(255,255,255,0.05);border-top:1px solid rgba(215,179,137,0.18);position:relative;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,0.03);}
+.next-action-bar::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gold);}
+.next-icon{width:22px;height:22px;border-radius:50%;background:linear-gradient(180deg,#e4c8a6,#d4af83);color:#252931;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;flex-shrink:0;box-shadow:0 6px 14px rgba(215,179,137,0.22);}
+.next-label{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold);flex-shrink:0;}
+.next-text{font-family:'Newsreader',serif;font-weight:500;font-size:18px;color:var(--text);font-style:italic;flex:1;letter-spacing:-0.01em;}
+.next-hint{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);padding:4px 10px;border-radius:999px;flex-shrink:0;}
+.next-action-btn{background:linear-gradient(180deg,#e1c29d,#d1ab7f);color:#252931;border:none;font-family:'Manrope',sans-serif;font-weight:800;font-size:13px;padding:7px 18px;cursor:pointer;border-radius:999px;letter-spacing:0.01em;transition:background 0.2s var(--ease),transform 0.2s var(--ease),box-shadow 0.2s var(--ease);flex-shrink:0;display:flex;align-items:center;gap:6px;box-shadow:0 10px 24px rgba(215,179,137,0.24);}
+.next-action-btn:hover{background:linear-gradient(180deg,#e7ccac,#d8b48c);transform:translateX(2px);}
+.main{display:grid;grid-template-columns:380px 1fr 400px;overflow:hidden;}
+.panel-left{border-right:1px solid var(--line-soft);background:var(--bg);display:flex;flex-direction:column;overflow:hidden;}
+.left-header{padding:22px 26px 16px;border-bottom:1px solid var(--line-soft);}
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:0.22em;color:var(--text-faint);margin-bottom:6px;}
+.model-name-input{font-family:'Newsreader',serif;font-weight:500;font-size:29px;line-height:1.15;background:transparent;border:none;color:var(--text);width:100%;padding:0;letter-spacing:-0.02em;font-style:italic;}
+.model-name-input:focus{outline:none;}
+.progress-strip{display:flex;gap:3px;padding:14px 26px 16px;border-bottom:1px solid var(--line-soft);}
+.progress-cell{flex:1;height:4px;background:var(--bg-rise);border-radius:2px;cursor:pointer;transition:background 0.2s var(--ease),transform 0.2s var(--ease);position:relative;}
+.progress-cell:hover{background:var(--bg-hover);transform:scaleY(1.8);}
+.progress-cell.done{background:var(--ok);}
+.progress-cell.current{background:var(--gold);transform:scaleY(1.8);}
+.progress-cell.current::after{content:"";position:absolute;inset:-4px;background:var(--gold);opacity:0.25;border-radius:4px;filter:blur(4px);}
+.steps-scroll{flex:1;overflow-y:auto;padding:14px 20px 28px;}
+.steps-scroll::-webkit-scrollbar{width:6px;}
+.steps-scroll::-webkit-scrollbar-track{background:transparent;}
+.steps-scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px;}
+.steps-scroll::-webkit-scrollbar-thumb:hover{background:var(--line-strong);}
+.step{border-radius:var(--radius-lg);margin-bottom:10px;overflow:hidden;transition:background 0.3s var(--ease),border-color 0.3s var(--ease),box-shadow 0.3s var(--ease);border:1px solid transparent;background:transparent;}
+.step:hover{background:rgba(255,255,255,0.03);}
+.step.current{background:linear-gradient(180deg,rgba(255,255,255,0.05),rgba(215,179,137,0.08));border-color:rgba(215,179,137,0.28);box-shadow:0 0 0 1px rgba(255,255,255,0.03),var(--shadow-md);}
+.step.done{opacity:0.62;}
+.step.done:hover{opacity:1;}
+.step-head{display:flex;align-items:flex-start;gap:14px;padding:14px 16px;cursor:pointer;user-select:none;}
+.step-num{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:var(--text-faint);line-height:1.2;padding-top:3px;width:20px;flex-shrink:0;letter-spacing:0.05em;}
+.step.current .step-num{color:var(--gold);}
+.step.done .step-num{color:var(--ok);}
+.step-info{flex:1;min-width:0;}
+.step-title{font-family:'Newsreader',serif;font-weight:600;font-size:17px;color:var(--text);line-height:1.28;letter-spacing:-0.012em;}
+.step-brief{font-size:13px;color:var(--text-dim);margin-top:4px;line-height:1.52;font-weight:500;}
+.step-check{width:20px;height:20px;border:1.5px solid var(--line-strong);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:transparent;transition:all 0.2s var(--ease);flex-shrink:0;margin-top:2px;background:transparent;cursor:pointer;}
+.step-check:hover{border-color:var(--gold);}
+.step.done .step-check{background:var(--ok);border-color:var(--ok);color:#1a1b20;}
+.step-body{display:none;padding:0 16px 18px 50px;}
+.step.open .step-body{display:block;}
+.step.current .step-body{display:block;}
+.step-narrative{font-size:14px;color:var(--text-dim);line-height:1.72;margin-bottom:14px;font-weight:500;}
+.step-narrative p{margin-bottom:10px;}
+.step-narrative p:last-child{margin-bottom:0;}
+.step-narrative strong{color:var(--text);font-weight:700;}
+.step-narrative em{color:#f2d6b2;font-style:normal;font-family:'JetBrains Mono',monospace;font-size:12px;background:rgba(215,179,137,0.14);padding:2px 6px;border-radius:999px;}
+.step-lookfor{background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.06);border-left:3px solid var(--gold);padding:12px 14px;margin-bottom:14px;border-radius:0 var(--radius) var(--radius) 0;}
+.step-lookfor-label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.22em;text-transform:uppercase;color:var(--gold);margin-bottom:4px;}
+.step-lookfor-list{font-size:13px;color:var(--text-dim);line-height:1.55;}
+.step-lookfor-list li{list-style:none;padding-left:16px;position:relative;margin-bottom:3px;}
+.step-lookfor-list li::before{content:"→";position:absolute;left:0;color:var(--gold);font-family:'JetBrains Mono',monospace;font-size:11px;}
+.step-notes-label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.22em;text-transform:uppercase;color:var(--text-faint);margin-bottom:6px;}
+.step-notes{width:100%;background:rgba(18,22,28,0.2);border:1px solid rgba(255,255,255,0.08);color:var(--text);font-family:'Manrope',sans-serif;font-weight:500;font-size:13px;padding:10px 12px;min-height:70px;resize:vertical;border-radius:var(--radius);line-height:1.55;transition:border-color 0.2s var(--ease),background 0.2s var(--ease);}
+.step-notes:focus{outline:none;border-color:var(--gold);background:var(--bg);}
+.step-actions{display:flex;gap:8px;margin-top:12px;}
+.step-actions button{flex:1;padding:8px 12px;font-size:12px;font-weight:600;}
+.panel-center{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,0.025),transparent 22%),var(--bg-rise);background-image:radial-gradient(circle,rgba(255,255,255,0.028) 1px,transparent 1px);background-size:24px 24px;background-position:0 0;}
+.canvas-title-strip{position:absolute;top:18px;right:18px;background:rgba(46,52,61,0.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.08);padding:8px 14px;border-radius:999px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:var(--text-faint);z-index:10;box-shadow:var(--shadow-sm);}
+.canvas-title-strip .count{color:var(--gold);font-weight:600;}
+.canvas-toolbar{position:absolute;top:18px;left:50%;transform:translateX(-50%);display:flex;gap:4px;z-index:10;background:rgba(46,52,61,0.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,0.08);padding:5px;border-radius:999px;box-shadow:var(--shadow-md);}
+.tool-btn{background:transparent;border:none;color:var(--text-dim);font-family:'Manrope',sans-serif;font-weight:700;font-size:12px;padding:6px 14px;cursor:pointer;border-radius:999px;transition:all 0.18s var(--ease);display:inline-flex;align-items:center;gap:6px;letter-spacing:0.01em;}
+.tool-btn:hover{background:rgba(255,255,255,0.06);color:var(--text);}
+.tool-btn.active{background:linear-gradient(180deg,#e1c29d,#d1ab7f);color:#252931;font-weight:800;box-shadow:0 8px 18px rgba(215,179,137,0.22);}
+.tool-btn .glyph{font-family:'JetBrains Mono',monospace;font-size:13px;opacity:0.7;}
+.tool-btn.active .glyph{opacity:1;}
+.tool-sep{width:1px;background:var(--line);margin:4px 2px;}
+.canvas-hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;z-index:1;max-width:440px;}
+.canvas-hint.hidden{display:none;}
+.canvas-hint-title{font-family:'Newsreader',serif;font-style:italic;font-weight:500;font-size:34px;color:#ebe6db;letter-spacing:-0.02em;margin-bottom:10px;}
+.canvas-hint-sub{font-size:14px;color:var(--text-faint);line-height:1.55;margin-bottom:18px;}
+.canvas-hint-pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+.canvas-hint-pill{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-faint);background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:6px 11px;border-radius:999px;}
+.canvas-hint-pill .k{color:var(--gold);margin-right:4px;}
+#canvas-svg{width:100%;height:100%;display:block;cursor:default;}
+#canvas-svg.mode-add-asset{cursor:crosshair;}
+#canvas-svg.mode-add-flow{cursor:crosshair;}
+.node-rect{fill:#2f353f;stroke:rgba(255,255,255,0.16);stroke-width:1.5;cursor:grab;transition:stroke 0.15s var(--ease),fill 0.15s var(--ease),filter 0.2s var(--ease);filter:drop-shadow(0 8px 18px rgba(8,12,18,0.18));}
+.node-rect:hover{stroke:var(--gold);fill:#373e49;filter:drop-shadow(0 12px 26px rgba(215,179,137,0.14));}
+.node-rect.selected{stroke:var(--gold);stroke-width:2;fill:#3d372f;filter:drop-shadow(0 12px 26px rgba(215,179,137,0.2));}
+.node-rect.dragging{cursor:grabbing;}
+.node-rect.flow-start-candidate{stroke:var(--info);stroke-dasharray:4 3;}
+.node-label{fill:var(--text);font-family:'Newsreader',serif;font-weight:600;font-size:13px;text-anchor:middle;pointer-events:none;user-select:none;letter-spacing:-0.01em;}
+.node-type{fill:var(--text-faint);font-family:'JetBrains Mono',monospace;font-size:8.5px;letter-spacing:0.18em;text-transform:uppercase;text-anchor:middle;pointer-events:none;user-select:none;}
+.node-icon{pointer-events:none;}
+.flow-line{stroke:var(--text-dim);stroke-width:1.5;fill:none;cursor:pointer;transition:stroke 0.15s var(--ease),stroke-width 0.15s var(--ease);}
+.flow-hit{stroke:transparent;stroke-width:16;fill:none;cursor:pointer;}
+.flow-group:hover .flow-line{stroke:var(--gold);stroke-width:2;}
+.flow-line.selected{stroke:var(--gold);stroke-width:2.5;}
+.flow-line.has-threats{stroke:var(--danger);stroke-dasharray:5 4;}
+.flow-label{fill:#ddd7cc;font-family:'JetBrains Mono',monospace;font-size:10px;pointer-events:none;paint-order:stroke;stroke:var(--bg-rise);stroke-width:4;}
+.trust-boundary{fill:rgba(165,139,196,0.03);stroke:var(--stride-e);stroke-width:1.2;stroke-dasharray:6 4;opacity:0.7;}
+.trust-boundary-label{fill:var(--stride-e);font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.18em;text-transform:uppercase;opacity:0.85;}
+.node-badge{cursor:pointer;}
+.node-badge circle{fill:var(--danger);filter:drop-shadow(0 0 4px rgba(217,119,87,0.5));}
+.node-badge text{fill:#1a1b20;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;text-anchor:middle;pointer-events:none;}
+.panel-right{border-left:1px solid var(--line-soft);background:var(--bg);display:flex;flex-direction:column;overflow:hidden;}
+.right-header{padding:0;border-bottom:1px solid var(--line-soft);display:flex;}
+.right-tab{flex:1;background:transparent;border:none;border-bottom:2px solid transparent;color:var(--text-faint);font-family:'Manrope',sans-serif;font-weight:700;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;padding:18px 6px 14px;cursor:pointer;transition:all 0.2s var(--ease);position:relative;}
+.right-tab:hover{color:var(--text-dim);}
+.right-tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+.right-tab .tab-count{display:inline-block;margin-left:5px;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;color:var(--text-faint);background:var(--bg-rise);padding:1px 6px;border-radius:999px;letter-spacing:0;}
+.right-tab.active .tab-count{color:var(--gold);background:var(--gold-glow);}
+.right-content{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.selected-pane{padding:22px 24px 16px;border-bottom:1px solid var(--line-soft);background:linear-gradient(180deg,rgba(255,255,255,0.04),transparent 90%),var(--bg-rise);}
+.selected-lbl{font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:0.22em;color:var(--gold);margin-bottom:6px;}
+.selected-val{font-family:'Newsreader',serif;font-weight:500;font-size:23px;line-height:1.2;letter-spacing:-0.02em;background:transparent;border:none;color:var(--text);width:100%;padding:0;}
+.selected-val:focus{outline:none;}
+.selected-controls{display:flex;gap:8px;margin-top:12px;align-items:center;}
+.selected-controls select{flex:1;background:rgba(18,22,28,0.2);border:1px solid rgba(255,255,255,0.08);color:var(--text);font-family:'Manrope',sans-serif;font-weight:600;font-size:13px;padding:8px 10px;border-radius:var(--radius);}
+.selected-controls select:focus{outline:none;border-color:var(--gold);}
+.search-bar{padding:14px 20px;border-bottom:1px solid var(--line-soft);background:var(--bg);}
+.search-bar input{width:100%;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:var(--text);font-family:'Manrope',sans-serif;font-weight:600;font-size:14px;padding:10px 13px;border-radius:var(--radius);transition:border-color 0.2s var(--ease),background 0.2s var(--ease),box-shadow 0.2s var(--ease);}
+.search-bar input::placeholder{color:var(--text-faint);}
+.search-bar input:focus{outline:none;border-color:var(--gold);background:rgba(255,255,255,0.05);box-shadow:0 0 0 4px rgba(215,179,137,0.08);}
+.list-scroll{flex:1;overflow-y:auto;}
+.list-scroll::-webkit-scrollbar{width:6px;}
+.list-scroll::-webkit-scrollbar-track{background:transparent;}
+.list-scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px;}
+.group-header{padding:14px 22px 8px;font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.22em;color:var(--text-faint);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg);z-index:2;}
+.group-header .count{background:var(--bg-rise);padding:2px 7px;border-radius:999px;color:var(--text-dim);font-size:10px;letter-spacing:0;}
+.threat-item{padding:14px 22px;border-bottom:1px solid var(--line-soft);cursor:pointer;transition:background 0.15s var(--ease),transform 0.15s var(--ease);position:relative;}
+.threat-item:hover{background:rgba(255,255,255,0.035);}
+.threat-item .title{font-family:'Newsreader',serif;font-weight:600;font-size:16px;margin-bottom:6px;color:var(--text);padding-right:36px;line-height:1.32;letter-spacing:-0.01em;}
+.threat-item .codes{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;}
+.code-tag{font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:500;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,0.035);color:var(--text-dim);border:1px solid rgba(255,255,255,0.07);letter-spacing:0.04em;}
+.code-tag.attack{color:var(--gold);border-color:rgba(212,165,116,0.3);background:var(--gold-glow);}
+.code-tag.atlas{color:var(--info);border-color:rgba(123,160,196,0.3);background:rgba(123,160,196,0.08);}
+.code-tag.owasp{color:var(--ok);border-color:rgba(136,168,126,0.3);background:rgba(136,168,126,0.08);}
+.code-tag.stride{color:var(--stride-e);border-color:rgba(165,139,196,0.3);background:rgba(165,139,196,0.08);}
+.threat-item .desc{font-size:13px;color:var(--text-dim);line-height:1.55;margin-bottom:10px;}
+.threat-item .sev{position:absolute;top:18px;right:22px;width:7px;height:7px;border-radius:50%;}
+.sev.high{background:var(--danger);box-shadow:0 0 6px var(--danger);}
+.sev.med{background:var(--gold);}
+.sev.low{background:var(--ok);}
+.apply-btn{background:transparent;border:1px solid rgba(255,255,255,0.08);color:var(--text-dim);font-family:'Manrope',sans-serif;font-weight:700;font-size:11px;padding:6px 12px;cursor:pointer;border-radius:999px;letter-spacing:0.01em;transition:all 0.18s var(--ease);}
+.apply-btn:hover{border-color:var(--gold);color:var(--gold);background:var(--gold-glow);}
+.apply-btn.applied{background:linear-gradient(180deg,#e1c29d,#d1ab7f);color:#252931;border-color:#d1ab7f;font-weight:800;}
+.applied-item{padding:14px 22px;border-bottom:1px solid var(--line-soft);background:rgba(255,255,255,0.03);}
+.applied-item .ap-title{font-family:'Newsreader',serif;font-weight:600;font-size:16px;margin-bottom:5px;color:var(--text);line-height:1.3;letter-spacing:-0.01em;}
+.applied-item .ap-meta{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-faint);margin-bottom:10px;letter-spacing:0.04em;}
+.applied-item textarea{width:100%;background:rgba(18,22,28,0.22);border:1px solid rgba(255,255,255,0.08);color:var(--text);font-family:'Manrope',sans-serif;font-weight:500;font-size:12.5px;padding:9px 10px;min-height:60px;border-radius:var(--radius);resize:vertical;line-height:1.58;}
+.applied-item textarea:focus{outline:none;border-color:var(--gold);}
+.ap-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;}
+.ap-grid select,.ap-grid input{background:rgba(18,22,28,0.22);border:1px solid rgba(255,255,255,0.08);color:var(--text);font-family:'Manrope',sans-serif;font-weight:600;font-size:11.5px;padding:7px 8px;border-radius:var(--radius);}
+.ap-grid select:focus,.ap-grid input:focus{outline:none;border-color:var(--gold);}
+.ap-remove{background:transparent;border:none;color:var(--text-faint);font-family:'Manrope',sans-serif;font-weight:700;font-size:11px;cursor:pointer;padding:0;margin-top:10px;letter-spacing:0.04em;transition:color 0.15s;}
+.ap-remove:hover{color:var(--danger);}
+.empty{padding:52px 28px;text-align:center;color:var(--text-faint);}
+.empty .title{font-family:'Newsreader',serif;font-weight:500;font-style:italic;font-size:24px;color:var(--text-dim);margin-bottom:8px;letter-spacing:-0.02em;}
+.empty .sub{font-size:13px;line-height:1.55;}
+.summary-hero{padding:24px 26px 18px;border-bottom:1px solid var(--line-soft);}
+.summary-progress-ring{font-family:'Newsreader',serif;font-weight:500;font-size:42px;color:var(--text);line-height:1;letter-spacing:-0.03em;}
+.summary-progress-ring em{font-style:italic;color:var(--gold);}
+.summary-progress-label{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:var(--text-faint);margin-top:6px;}
+.summary-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;}
+.summary-stat{background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.07);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow-sm);}
+.summary-stat .n{font-family:'Newsreader',serif;font-weight:500;font-size:30px;line-height:1;letter-spacing:-0.02em;}
+.summary-stat.open .n{color:var(--danger);}
+.summary-stat.mit .n{color:var(--ok);}
+.summary-stat .lbl{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.22em;text-transform:uppercase;color:var(--text-faint);margin-top:4px;}
+.coverage-list{padding:16px 22px 26px;}
+.coverage-list .head{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.22em;text-transform:uppercase;color:var(--text-faint);margin-bottom:10px;}
+.coverage-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line-soft);font-size:13px;}
+.coverage-row .name{color:var(--text);}
+.coverage-row .n{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-faint);}
+.coverage-row .n.has{color:var(--danger);font-weight:600;}
+.statusbar{display:flex;align-items:center;justify-content:space-between;padding:0 26px;border-top:1px solid var(--line-soft);background:var(--bg);font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-faint);letter-spacing:0.1em;text-transform:uppercase;}
+.statusbar .right{display:flex;gap:18px;}
+.stat-pill{display:inline-flex;align-items:center;gap:5px;}
+.stat-dot{width:5px;height:5px;border-radius:50%;background:var(--ok);}
+.modal-backdrop{position:fixed;inset:0;background:rgba(10,11,13,0.7);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:1000;animation:fadeIn 0.2s var(--ease);}
+.modal-backdrop.open{display:flex;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.modal{background:#2d333d;border:1px solid rgba(255,255,255,0.08);border-radius:var(--radius-lg);width:680px;max-width:92vw;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow-lg);animation:rise 0.3s var(--ease);}
+@keyframes rise{from{transform:translateY(20px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.modal-head{padding:20px 26px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;}
+.modal-title{font-family:'Newsreader',serif;font-weight:500;font-size:26px;letter-spacing:-0.02em;}
+.modal-close{background:transparent;border:none;color:var(--text-dim);font-size:22px;cursor:pointer;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:background 0.15s;}
+.modal-close:hover{background:var(--bg-hover);color:var(--text);}
+.modal-body{padding:22px 26px;overflow-y:auto;flex:1;}
+.modal-body pre{background:rgba(18,22,28,0.2);border:1px solid rgba(255,255,255,0.08);padding:14px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.65;overflow-x:auto;color:var(--text-dim);max-height:52vh;border-radius:var(--radius);white-space:pre-wrap;word-break:break-word;}
+.modal-foot{padding:16px 26px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;}
+.welcome-overlay{position:fixed;inset:0;background:rgba(38,43,52,0.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:none;align-items:center;justify-content:center;z-index:2000;animation:fadeIn 0.4s var(--ease);}
+.welcome-overlay.open{display:flex;}
+.welcome-card{background:#2a3039;border:1px solid rgba(255,255,255,0.08);border-radius:24px;max-width:580px;width:92vw;padding:40px 40px 32px;box-shadow:var(--shadow-lg);position:relative;overflow:hidden;}
+.welcome-card::before{content:"";position:absolute;top:0;left:0;right:0;height:120px;background:linear-gradient(to bottom,var(--gold-glow),transparent);pointer-events:none;}
+.welcome-eyebrow{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.25em;text-transform:uppercase;color:var(--gold);margin-bottom:14px;position:relative;}
+.welcome-title{font-family:'Newsreader',serif;font-weight:500;font-size:42px;line-height:1.05;letter-spacing:-0.03em;margin-bottom:14px;position:relative;}
+.welcome-title em{font-style:italic;color:var(--gold);font-weight:500;}
+.welcome-body{font-size:15px;color:var(--text-dim);line-height:1.6;margin-bottom:24px;position:relative;}
+.welcome-body p{margin-bottom:12px;}
+.welcome-body p:last-child{margin-bottom:0;}
+.welcome-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px;position:relative;}
+.welcome-step{background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.08);border-radius:var(--radius);padding:14px 14px 12px;}
+.welcome-step .n{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--gold);letter-spacing:0.15em;margin-bottom:4px;}
+.welcome-step .t{font-family:'Newsreader',serif;font-weight:600;font-size:16px;color:var(--text);margin-bottom:4px;letter-spacing:-0.012em;}
+.welcome-step .d{font-size:12px;color:var(--text-dim);line-height:1.45;}
+.welcome-actions{display:flex;justify-content:flex-end;gap:10px;position:relative;}
+.toast{position:fixed;bottom:44px;left:50%;transform:translateX(-50%) translateY(20px);background:#2f353f;border:1px solid rgba(255,255,255,0.1);padding:11px 20px;font-family:'Manrope',sans-serif;font-weight:700;font-size:13px;border-radius:999px;opacity:0;transition:opacity 0.2s var(--ease),transform 0.25s var(--ease);z-index:3000;pointer-events:none;box-shadow:var(--shadow-md);letter-spacing:0.01em;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.ok{border-color:var(--ok);color:var(--ok);}
+.toast.err{border-color:var(--danger);color:var(--danger);}
+@media print{
+  body{background:white;color:#1a1b20;overflow:visible;height:auto;}
+  .app{display:block;height:auto;}
+  .topbar,.statusbar,.canvas-toolbar,.next-action-bar,.canvas-title-strip,.panel-left,.panel-right,.modal-backdrop,.search-bar,.welcome-overlay{display:none !important;}
+  .main{display:block;}
+  .panel-center{background:white;background-image:none;height:520px;page-break-after:always;}
+  .node-rect{fill:#fafaf7;stroke:#333;filter:none;}
+  .node-label,.node-type,.flow-label{fill:#1a1b20;stroke:none;}
+  .trust-boundary{stroke:#666;}
+  .trust-boundary-label{fill:#666;}
+  .print-report{display:block !important;background:white;color:#1a1b20;padding:28px;font-family:'Manrope',sans-serif;}
+  .print-report h1{font-family:'Newsreader',serif;font-size:36px;font-weight:500;margin-bottom:10px;letter-spacing:-0.02em;}
+  .print-report h2{font-family:'Newsreader',serif;font-size:24px;font-weight:500;margin-top:28px;margin-bottom:12px;border-bottom:1px solid #ccc;padding-bottom:4px;letter-spacing:-0.015em;}
+  .print-report h3{font-family:'Newsreader',serif;font-size:17px;font-weight:600;margin-top:16px;margin-bottom:6px;}
+  .print-report p,.print-report li{font-size:12px;line-height:1.55;}
+  .print-report .meta-block{color:#666;font-size:11px;margin-bottom:18px;font-family:'JetBrains Mono',monospace;}
+  .print-report .threat-block{border-left:3px solid #d4a574;padding:10px 14px;margin-bottom:14px;page-break-inside:avoid;background:#fafaf7;}
+  .print-report .threat-block .codes{font-family:'JetBrains Mono',monospace;font-size:10px;color:#666;margin-bottom:4px;}
+  .print-report table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;}
+  .print-report th,.print-report td{border:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top;}
+  .print-report th{background:#f0efe9;font-weight:600;}
+}
+.print-report{display:none;}
+@media (max-width:1280px){.main{grid-template-columns:340px 1fr 360px;}}
+@media (max-width:1100px){.main{grid-template-columns:300px 1fr 320px;}.model-name-input{font-size:22px;}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">Threat<em>Model</em></div>
+      <div class="tag">Workbench</div>
+    </div>
+    <div class="topbar-actions">
+      <div class="domain-switch" id="domain-switch">
+        <button data-domain="cloud" class="active">Cloud</button>
+        <button data-domain="ai">AI / ML</button>
+        <button data-domain="appsec">AppSec</button>
+      </div>
+      <span style="width:14px;"></span>
+      <button class="btn ghost" id="btn-welcome" title="Reopen welcome">?</button>
+      <button class="btn" id="btn-import">Import</button>
+      <button class="btn" id="btn-export-json">JSON</button>
+      <button class="btn" id="btn-export-md">Markdown</button>
+      <button class="btn" id="btn-export-pdf">Print · PDF</button>
+      <button class="btn danger ghost" id="btn-reset">Reset</button>
+    </div>
+  </header>
+  <div class="next-action-bar" id="next-bar"></div>
+  <main class="main">
+    <aside class="panel-left">
+      <div class="left-header">
+        <div class="eyebrow">Engagement</div>
+        <input id="model-name" class="model-name-input" value="Untitled threat model" />
+      </div>
+      <div class="progress-strip" id="progress-strip"></div>
+      <div class="steps-scroll" id="steps-scroll"></div>
+    </aside>
+    <section class="panel-center">
+      <div class="canvas-title-strip" id="canvas-strip">Architecture · <span class="count" id="strip-count">0 assets</span></div>
+      <div class="canvas-toolbar" id="canvas-toolbar">
+        <button class="tool-btn active" id="tool-select"><span class="glyph">◇</span>Select</button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn" data-asset="actor"><span class="glyph">◉</span>Actor</button>
+        <button class="tool-btn" data-asset="service"><span class="glyph">▣</span>Service</button>
+        <button class="tool-btn" data-asset="data"><span class="glyph">◵</span>Data</button>
+        <button class="tool-btn" data-asset="model"><span class="glyph">✱</span>Model</button>
+        <button class="tool-btn" data-asset="external"><span class="glyph">◌</span>3rd-party</button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn" id="tool-flow"><span class="glyph">↔</span>Flow</button>
+        <button class="tool-btn" id="tool-boundary"><span class="glyph">▢</span>Trust zone</button>
+      </div>
+      <div class="canvas-hint" id="canvas-hint">
+        <div class="canvas-hint-title">Start with what you're defending</div>
+        <div class="canvas-hint-sub">Place the major components on this canvas. Drag to rearrange, connect them with data flows, group them inside trust zones where the trust level changes.</div>
+        <div class="canvas-hint-pills">
+          <span class="canvas-hint-pill"><span class="k">1</span>Place an asset</span>
+          <span class="canvas-hint-pill"><span class="k">2</span>Draw a flow</span>
+          <span class="canvas-hint-pill"><span class="k">3</span>Apply threats</span>
+        </div>
+      </div>
+      <svg id="canvas-svg" viewBox="0 0 2000 1400" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+          </marker>
+          <marker id="arrow-danger" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#d97757"/>
+          </marker>
+        </defs>
+        <g id="boundary-layer"></g>
+        <g id="flow-layer"></g>
+        <g id="node-layer"></g>
+      </svg>
+    </section>
+    <aside class="panel-right">
+      <div class="right-header">
+        <button class="right-tab active" data-tab="library">Library<span class="tab-count" id="tc-lib">0</span></button>
+        <button class="right-tab" data-tab="selected">Selected<span class="tab-count" id="tc-sel">·</span></button>
+        <button class="right-tab" data-tab="summary">Summary<span class="tab-count" id="tc-sum">0</span></button>
+      </div>
+      <div class="right-content" id="right-content"></div>
+    </aside>
+  </main>
+  <footer class="statusbar">
+    <div id="statusbar-domain">Domain · Cloud</div>
+    <div class="right">
+      <span class="stat-pill" id="stat-assets"><span class="stat-dot"></span>0 assets</span>
+      <span class="stat-pill" id="stat-flows"><span class="stat-dot"></span>0 flows</span>
+      <span class="stat-pill" id="stat-threats"><span class="stat-dot" style="background:var(--danger);"></span>0 threats</span>
+      <span class="stat-pill" id="stat-open"><span class="stat-dot" style="background:var(--gold);"></span>0 open</span>
+    </div>
+  </footer>
+</div>
+<div class="welcome-overlay" id="welcome">
+  <div class="welcome-card">
+    <div class="welcome-eyebrow">Threat Modeling · Workbench</div>
+    <div class="welcome-title">Model systems <em>before</em> attackers do.</div>
+    <div class="welcome-body">
+      <p>A guided workbench for cloud, AI, and application threat modeling. Pick a domain, follow eight steps, end up with a structured artifact you can export to Markdown, JSON, or PDF.</p>
+      <p>Every step tells you what to do, what to look for, and what "done" looks like. The bar at the top always shows your next action.</p>
+    </div>
+    <div class="welcome-steps">
+      <div class="welcome-step"><div class="n">01</div><div class="t">Define scope</div><div class="d">Name the system. Pick a domain. The walkthrough adapts.</div></div>
+      <div class="welcome-step"><div class="n">02</div><div class="t">Model & enumerate</div><div class="d">Draw the architecture. Apply threats. Note decisions.</div></div>
+      <div class="welcome-step"><div class="n">03</div><div class="t">Export</div><div class="d">JSON for tooling. Markdown for Confluence. PDF for stakeholders.</div></div>
+    </div>
+    <div class="welcome-actions">
+      <button class="btn ghost" id="welcome-skip">Skip</button>
+      <button class="btn primary" id="welcome-start">Begin engagement →</button>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title" id="modal-title">Export</div><button class="modal-close" id="modal-close">✕</button></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot" id="modal-foot"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="print-report" id="print-report"></div>
+<script>
+const FRAMEWORKS={cloud:{label:"Cloud Security",walkthrough:[{id:"scope",title:"Frame the engagement",brief:"What system, what data, what decisions are we supporting?",narrative:["Before you draw anything, write down what this threat model is actually <strong>for</strong>. A threat model that tries to cover every cloud resource in the tenant produces a document nobody reads. A threat model scoped to <em>one application's move to Azure Landing Zone X</em> produces decisions.","Name the system. List the cloud accounts, subscriptions, or resource groups in scope. Write down the top one or two data classifications it handles. Identify the business outcome the threat model informs — a go/no-go, an architecture review, an audit response, or a post-incident design hardening."],lookfor:["A one-line system definition anyone on the team would agree with","Explicit in-scope and out-of-scope boundaries (shared services are the usual ambiguity)","The decision this model is feeding — vague scope creates vague output"]},{id:"architecture",title:"Draw the architecture",brief:"Major components as nodes on the canvas.",narrative:["On the canvas, place the <strong>major</strong> components. Not every VM, not every bucket — the logical system. Users, edge (WAF/Front Door), compute tier, data stores, identity provider, key management, the management plane itself, and any third-party SaaS the system talks to.","The management plane is the one architects most often forget to draw. The Azure portal, Azure Resource Manager, AWS console, Terraform Cloud, the CI/CD pipeline — these are production-privileged interfaces. Draw them as assets. Most cloud breaches live here."],lookfor:["The management plane represented as a first-class asset","The identity provider (Entra ID, IAM, Okta) explicitly drawn, not assumed","Third-party dependencies visible so their risk is visible","No more than ~15 nodes — if you need more, abstract them into logical groups"]},{id:"trust",title:"Mark trust boundaries",brief:"Where does the level of trust change?",narrative:["Wrap trust zones around groups of components. A trust boundary is any line where who-can-do-what changes: internet edge, VNet perimeter, subscription boundary, tenant boundary, the line between runtime workload identity and control-plane identity.","Every data flow that crosses a boundary is a place where you need to prove authentication, authorization, and encryption happen <em>on the far side's terms</em>, not the near side's."],lookfor:["Internet ↔ edge boundary","Edge ↔ private network boundary","Tenant or subscription boundaries if your model spans them","The runtime-to-control-plane boundary — the most-abused one in cloud"]},{id:"data",title:"Trace data flows",brief:"For each connection, label what crosses it.",narrative:["Connect assets with flows. For each flow, click it and write a label that captures the <strong>data classification</strong>, the <strong>authentication method</strong>, and the <strong>authorization decision point</strong>. Example label: <em>HTTPS · customer PII · mTLS · authZ at API gateway</em>.","Flows you don't label are flows you haven't thought about. A flow that looks innocuous (metrics export, log shipping) is exactly where exfiltration hides."],lookfor:["Every flow has data classification explicit","Every authenticated flow names the method (OAuth, mTLS, SAS, AAD token)","Out-of-band flows (SSH for break-glass, support backdoors, backup restore) are modeled, not assumed away"]},{id:"identify",title:"Enumerate threats",brief:"Apply threats from the library to assets and flows.",narrative:["Select an asset or flow on the canvas, then switch to the <strong>Library</strong> tab and apply the threats that genuinely apply. Don't apply every high-severity item — apply the ones where the asset's reality matches the threat's conditions.","Walk the canvas element by element: for each asset, ask what STRIDE category applies. For each cross-boundary flow, ask which ATT&CK Cloud technique (<em>T1078.004</em> valid cloud accounts, <em>T1526</em> service discovery, <em>T1552.005</em> metadata abuse) an attacker would use to traverse it."],lookfor:["Identity threats on every authentication path","Exfiltration threats on every data-store and egress path","Misconfiguration / public-by-default threats on every exposed resource","Control-plane threats on the management plane"]},{id:"controls",title:"Map controls",brief:"Preventive, detective, responsive. Call out gaps.",narrative:["For each applied threat, the library pre-fills a mitigation starter. Edit it to match <strong>your environment</strong>, not a generic playbook. Name specific controls: the Azure Policy, the Sentinel analytic rule, the CIEM policy, the IaC module.","Controls come in three flavors: preventive (stops it), detective (sees it), responsive (contains it). A healthy threat has at least two. A threat with only preventive controls is a single point of failure — one missed deployment and you're blind to it."],lookfor:["Concrete control names, not categories (\"Sentinel rule XYZ-042\" beats \"SIEM detection\")","Detective control alongside every preventive one","Explicit gaps flagged — not every threat can be fully mitigated today"]},{id:"residual",title:"Rate residual risk",brief:"Likelihood × impact after your controls. What's left?",narrative:["For each threat, set likelihood and impact <strong>after</strong> the controls you listed. Decide status: open (work to do), mitigated (controls are in place and tested), accepted (risk is tolerated with explicit sign-off), or transferred (insurance, contractual).","\"Accepted\" requires a named owner. A risk accepted by \"the team\" is a risk that reappears in the next post-incident review with no one to own the decision."],lookfor:["Every open threat has a named owner","Every accepted threat has a named accepter and a revisit date","Residual ratings reflect the world after mitigation, not before"]},{id:"review",title:"Define the review cadence",brief:"When does this model get revisited?",narrative:["A threat model is a living artifact or a dead one. Write down the trigger events: a new major service, a new data class introduced, a new third party integrated, a post-incident change, an annual review.","Export the model to JSON and commit it alongside the architecture it describes. When the architecture PR changes, the threat model PR changes too. That's the only version of \"living document\" that works in practice."],lookfor:["A named human owner for the model (not a team alias)","Explicit revisit triggers, not just \"every 12 months\"","The JSON export committed next to the architecture it models"]}],threats:[{id:"c1",title:"Valid cloud account compromise",sev:"high",stride:["S","E"],codes:[{k:"attack",v:"T1078.004"}],desc:"Stolen or phished cloud credentials used to access the control plane. The primary vector in most cloud breach reports.",controls:"Phishing-resistant MFA (FIDO2), conditional access with device compliance, identity protection risk policies, service principal certificate auth over secrets, rotation and audit."},{id:"c2",title:"Cloud service discovery",sev:"med",stride:["I"],codes:[{k:"attack",v:"T1526"}],desc:"Adversary enumerates cloud services, resources, and configurations after initial access to plan lateral movement.",controls:"Log and alert on enumeration APIs at scale (ListBuckets, Get-AzResource). Defender for Cloud attack paths, GuardDuty anomaly detection."},{id:"c3",title:"Cloud storage object discovery",sev:"high",stride:["I"],codes:[{k:"attack",v:"T1619"}],desc:"Enumeration of blob or S3 storage to find misconfigured containers or overly-permissive access policies.",controls:"Private endpoints, network ACLs, storage firewall, S3 Block Public Access, Defender for Storage malware + sensitivity scanning."},{id:"c4",title:"Exfiltration to adversary-controlled cloud",sev:"high",stride:["I"],codes:[{k:"attack",v:"T1537"}],desc:"Attacker transfers data out using native replication, snapshots, or SAS tokens to an account they control.",controls:"DLP on egress, SAS token time and IP restrictions, immutable tags on sensitive data, alert on cross-tenant copy operations."},{id:"c5",title:"IAM misconfiguration / privilege escalation",sev:"high",stride:["E"],codes:[{k:"attack",v:"T1098.003"}],desc:"Overly permissive roles (Owner, AdministratorAccess, wildcard actions) or risky role chains (iam:PassRole).",controls:"Least privilege baseline, CIEM scanning, PIM just-in-time elevation, custom roles over built-ins, scheduled access reviews, policy-as-code guardrails in IaC."},{id:"c6",title:"Disable or modify cloud logs",sev:"high",stride:["T","R"],codes:[{k:"attack",v:"T1562.008"}],desc:"Attacker stops CloudTrail, disables Activity Log export, or deletes log archive to cover their tracks.",controls:"Log integrity validation, dedicated log archive account with SCP deny on delete, Sentinel/CloudWatch alarm on logging service changes."},{id:"c7",title:"Hijack instance via control plane",sev:"high",stride:["E"],codes:[{k:"attack",v:"T1651"}],desc:"Attacker uses the control plane (SSM, Run Command, Azure Run-Command) to execute in an instance without network access.",controls:"Restrict SSM/Run Command by IAM, just-in-time elevation, workload identity bound to instance, egress filtering on workloads."},{id:"c8",title:"Resource hijack in unused regions",sev:"med",stride:["E"],codes:[{k:"attack",v:"T1578"}],desc:"Cryptomining or staging in regions defenders aren't monitoring.",controls:"SCPs or Azure Policy denying unused regions, alert on activity in disallowed regions, centralize region allow-list."},{id:"c9",title:"OAuth app consent abuse",sev:"high",stride:["S","E"],codes:[{k:"attack",v:"T1550.001"},{k:"owasp",v:"A07"}],desc:"Malicious OAuth application consent grants persistent access to Graph, mail, files, and Teams APIs.",controls:"Admin consent workflow, app governance (Defender for Cloud Apps), restrict user consent to verified publishers, regular audit of consented apps."},{id:"c10",title:"Exposed management endpoints",sev:"high",stride:["I","E"],codes:[{k:"attack",v:"T1190"}],desc:"RDP/SSH/Kubelet/etcd/metadata endpoints exposed publicly or reachable via SSRF from the application layer.",controls:"Just-in-time VM access, Azure Bastion / AWS SSM, IMDSv2 enforcement, private GKE/AKS/EKS clusters, network policy."},{id:"c11",title:"Secrets in code or CI logs",sev:"high",stride:["I"],codes:[{k:"attack",v:"T1552.001"},{k:"owasp",v:"A02"}],desc:"API keys, connection strings, or certificates committed to repos, printed in CI output, or pulled into container layers.",controls:"Pre-commit secret scanning, GitHub push protection, OIDC federation to cloud over static creds, rotate-on-detection playbook."},{id:"c12",title:"Control plane DoS / cost exhaustion",sev:"med",stride:["D"],codes:[{k:"attack",v:"T1498"}],desc:"Provisioning storms, egress-cost DoS, or quota filling that prevents legitimate operations and drives bills.",controls:"Service quotas, billing alerts, rate limits on IaC pipelines, budget controls with automatic pause, anomaly detection on spend."},{id:"c13",title:"Public-by-default misconfiguration",sev:"high",stride:["I"],codes:[{k:"owasp",v:"A05"}],desc:"Storage, databases, or message queues deployed with permissive defaults that survive into production.",controls:"Landing zone guardrails, Azure Policy / SCP denies on public network access, secure defaults in shared IaC modules, drift detection."},{id:"c14",title:"Supply chain — IaC module or base image",sev:"high",stride:["T"],codes:[{k:"attack",v:"T1195.002"}],desc:"Compromised Terraform module, container base image, or GitHub Action pulls malicious code into production.",controls:"Pin by digest, private registry mirrors, SBOM generation, image signing (Cosign), Dependabot or Renovate with review gates."},{id:"c15",title:"SSRF to metadata service",sev:"high",stride:["E","I"],codes:[{k:"attack",v:"T1552.005"}],desc:"Server-side request forgery in a workload reaches 169.254.169.254 and steals instance credentials.",controls:"IMDSv2 required, egress filtering, workload identity over VM-attached roles, WAF SSRF rules at edge."},{id:"c16",title:"Lateral movement via trust relationship",sev:"high",stride:["E"],codes:[{k:"attack",v:"T1199"}],desc:"Cross-account, cross-tenant, or cross-subscription role assumption pivots after initial access.",controls:"External ID on cross-account roles, aud/iss validation, guest user governance, PIM for cross-tenant elevations, audit role-assume actions."}]},ai:{label:"AI / ML Security",walkthrough:[{id:"scope",title:"Frame the AI system",brief:"What model, what data, what actions can it take?",narrative:["AI threat modeling diverges from traditional software threat modeling in one key place: <strong>non-determinism</strong>. Start by naming what the model is. Foundation model behind an API? Foundation model plus RAG? Fine-tuned? Multi-agent orchestration (Copilot Studio, LangGraph)?","Then list the tools or actions the model can take. \"Chatbot that only returns text\" is a very different threat surface from \"agent that can send email, write to the database, or execute code.\" The more tools, the larger the blast radius of a prompt injection."],lookfor:["Model family and hosting arrangement named explicitly (Azure OpenAI, Bedrock, self-hosted)","Every tool and every destructive capability enumerated","Whether the system has memory, and if so, scoped to user / conversation / tenant"]},{id:"architecture",title:"Draw the AI pipeline",brief:"Data sources → ingestion → model → orchestrator → channels.",narrative:["Model the full pipeline: <strong>data sources</strong> (SharePoint, web, databases), <strong>ingestion and preprocessing</strong>, <strong>training or fine-tuning</strong> if applicable, the <strong>embedding store and retrieval layer</strong>, the <strong>model endpoint</strong>, the <strong>orchestrator</strong> (agent, Copilot Studio, LangChain), and the <strong>user channels</strong> (chat UI, Teams, API consumers).","Each of these is a potential trust boundary and a potential injection point. The vector store you share across tenants is the same vector store that leaks data across tenants."],lookfor:["RAG corpus sources drawn as distinct assets","The orchestrator / agent layer as a first-class node","User channels drawn — not all prompts come from humans"]},{id:"trust",title:"Identify untrusted input boundaries",brief:"Every prompt source is a potential injection point.",narrative:["In AI systems, \"untrusted input\" is broader than usual. User prompts are obvious. <strong>Retrieved documents</strong> are injection points (indirect prompt injection, XPIA). <strong>Tool return values</strong> are injection points — a search tool that returns attacker-controlled HTML hijacks the model on the next turn. Even <strong>training data</strong> is a trust boundary if the provenance isn't known.","Draw trust boundaries around each of these. The model treats everything inside its context window as instructions until you prove otherwise."],lookfor:["User prompt boundary","Retrieved-content boundary (RAG results from user-uploaded docs, SharePoint, web)","Tool-output boundary (MCP servers, plugins, function calls)","Training / fine-tuning data boundary"]},{id:"data",title:"Label data flows with trust level",brief:"Classify each flow by trust and data sensitivity.",narrative:["For each flow, label the trust tier of the content crossing it: <em>system prompt</em> (Anthropic/Microsoft/you control), <em>user prompt</em> (untrusted), <em>retrieved context</em> (variable), <em>tool output</em> (external trust). The system's behavior should differ by tier.","Also note data sensitivity. System prompts often contain business logic or schema hints that an attacker extracting them would find useful. Treat the system prompt as eventually-public documentation of your guardrails."],lookfor:["Every flow labeled with its trust tier","System-prompt content audited — no secrets, no API keys, no sensitive schema","Per-identity retrieval scope (entitlement-aware RAG) for any multi-tenant system"]},{id:"identify",title:"Apply ATLAS and OWASP LLM",brief:"Map each concern to a framework technique.",narrative:["Walk each component and apply the threats. The <strong>OWASP LLM Top 10</strong> covers the common ones (LLM01 prompt injection, LLM02 sensitive info disclosure, LLM06 excessive agency). <strong>MITRE ATLAS</strong> is the adversarial ML matrix — it covers evasion, inversion, extraction, poisoning that OWASP only touches lightly.","Don't conflate safety (model says something inappropriate) with security (attacker achieves an objective against confidentiality, integrity, availability). Both matter, but they need different controls."],lookfor:["Direct and indirect prompt injection on every untrusted-input flow","Excessive agency on every tool-enabled path","Sensitive information disclosure on every retrieval path","Unbounded consumption on public-facing endpoints"]},{id:"controls",title:"Apply AI-specific controls",brief:"Input filters, output filters, grounding, HITL.",narrative:["Controls for AI have their own categories: <strong>input classifiers</strong> (Prompt Shields, jailbreak detection), <strong>output classifiers</strong> (content safety, PII detection on output), <strong>grounding enforcement</strong> (refuse answers not supported by retrieved context, cite sources), <strong>tool-level authorization</strong> (per-tool scopes, human-in-the-loop for destructive actions), and <strong>rate and cost limits</strong>.","No single layer catches everything. Treat AI defense like web defense: assume each layer has bypasses, stack them, monitor the exceptions."],lookfor:["At least one input-side and one output-side filter","Human-in-the-loop gate for any irreversible tool action","Per-identity rate and token limits, with cost-anomaly detection","Audit log of prompts, tool calls, and responses for IR"]},{id:"residual",title:"Rate risk (with qualitative modifiers)",brief:"Traditional L×I plus reputational / regulatory modifiers.",narrative:["Rate likelihood × impact as usual, but add qualitative flags for AI-specific failure modes: <strong>reputational</strong> (the model says something in public that becomes a screenshot), <strong>regulatory</strong> (EU AI Act obligations, sectoral rules), and <strong>safety</strong> (the model's output informs real-world decisions with physical or financial consequences).","Non-determinism means \"we tested it and it works\" is weaker evidence than in traditional software. Your residual rating should reflect that the same input can produce different output tomorrow."],lookfor:["Ongoing evaluation harness against a red team corpus","Regulatory applicability explicitly assessed (EU AI Act, NIST AI RMF, internal policy)","\"Accepted\" risks have an evaluation cadence attached, not just a date"]},{id:"review",title:"Governance and ongoing eval",brief:"AI systems drift. Threat models must catch up.",narrative:["AI threat models revisit more often than traditional ones. Triggers include: base model upgrade, new tool added to an agent, new RAG source, new channel (chat to email to autonomous), jailbreak trend in the wild, incident.","Name the red team cadence. Name the evaluation harness. Name the SOC playbook for AI-specific events (prompt leak, jailbreak, hallucinated action with real-world effect). If those three things don't exist, the threat model is writing checks you can't cash."],lookfor:["Red team cadence (internal or contracted) on the calendar","Evaluation harness that runs on every model or prompt change","SOC / IR playbook that covers prompt injection and jailbreak incidents"]}],threats:[{id:"a1",title:"Direct prompt injection",sev:"high",stride:["T","E"],codes:[{k:"atlas",v:"AML.T0051.000"},{k:"owasp",v:"LLM01"}],desc:"User crafts input that overrides system instructions or manipulates the model into unintended behavior.",controls:"Instruction hierarchy, Azure AI Content Safety Prompt Shields, output validation, least-privilege tool scopes, refuse + log suspicious patterns."},{id:"a2",title:"Indirect prompt injection (XPIA)",sev:"high",stride:["T","E"],codes:[{k:"atlas",v:"AML.T0051.001"},{k:"owasp",v:"LLM01"}],desc:"Malicious instructions hidden in RAG documents, emails, or web content retrieved at runtime hijack the model.",controls:"Source tagging with trust levels, XPIA-specific filters, tool-output validation, confirmation UI for sensitive actions, restrict retrieval to trusted corpora."},{id:"a3",title:"Sensitive information disclosure",sev:"high",stride:["I"],codes:[{k:"owasp",v:"LLM02"},{k:"atlas",v:"AML.T0057"}],desc:"Model leaks training data, system prompt, other users' conversations, or grounded confidential data.",controls:"Output filtering, entitlement-aware retrieval (per-identity index), system prompt isolation, PII detection on responses."},{id:"a4",title:"Supply chain — compromised model or dataset",sev:"high",stride:["T"],codes:[{k:"owasp",v:"LLM03"},{k:"atlas",v:"AML.T0010"}],desc:"Model pulled from a public hub contains backdoor; fine-tuning dataset poisoned at source.",controls:"Model registry with signed artifacts, scanning (ProtectAI, Azure model scanning), curated allow-list of base models, reproducible training pipelines."},{id:"a5",title:"Data and model poisoning",sev:"high",stride:["T"],codes:[{k:"owasp",v:"LLM04"},{k:"atlas",v:"AML.T0020"}],desc:"Attacker manipulates training, fine-tuning, or RAG corpus data to embed triggers or bias.",controls:"Data provenance tracking, anomaly detection on training inputs, differential behavior analysis post-update, gated RAG ingestion pipelines."},{id:"a6",title:"Improper output handling downstream",sev:"high",stride:["E","T"],codes:[{k:"owasp",v:"LLM05"}],desc:"Model output rendered or executed without sanitization leads to XSS, SQL injection, SSRF, or command injection.",controls:"Treat model output as untrusted: escape on render, parameterize queries, sandbox code execution, never pass to shell."},{id:"a7",title:"Excessive agency (tool misuse)",sev:"high",stride:["E"],codes:[{k:"owasp",v:"LLM06"},{k:"atlas",v:"AML.T0053"}],desc:"Agent's tools have too-broad permissions; compromised prompt triggers destructive action.",controls:"Least-privilege per tool, human-in-the-loop for irreversible actions, per-tool quotas and rate limits, immutable audit trail of agent actions."},{id:"a8",title:"System prompt leakage",sev:"med",stride:["I"],codes:[{k:"owasp",v:"LLM07"},{k:"atlas",v:"AML.T0056"}],desc:"Attacker extracts the system prompt, revealing business logic, tool schemas, or secrets embedded in it.",controls:"Assume leak; no secrets or API keys in prompts; treat system prompt as eventually-public; don't rely on it alone for authorization."},{id:"a9",title:"Vector / embedding weakness",sev:"med",stride:["I","T"],codes:[{k:"owasp",v:"LLM08"}],desc:"Cross-tenant leakage via shared vector store, embedding inversion, or poisoned embeddings.",controls:"Per-tenant index isolation, access control on retrieval, PII redaction before embedding, audit query logs, provenance on ingestion."},{id:"a10",title:"Misinformation / hallucination",sev:"med",stride:["T"],codes:[{k:"owasp",v:"LLM09"}],desc:"Model outputs incorrect information with high confidence, causing downstream errors or flawed decisions.",controls:"Grounding with source citations, factuality eval harness, confidence thresholds, disclaimers on generated content, human review for high-stakes outputs."},{id:"a11",title:"Unbounded consumption / model DoS",sev:"med",stride:["D"],codes:[{k:"owasp",v:"LLM10"},{k:"atlas",v:"AML.T0029"}],desc:"Attacker sends expensive prompts (long context, recursive tool calls) to exhaust quota or drive cost.",controls:"Token and cost quotas per identity, input length caps, recursion depth limits, anomaly detection on spend patterns."},{id:"a12",title:"Model inversion / membership inference",sev:"med",stride:["I"],codes:[{k:"atlas",v:"AML.T0024.002"}],desc:"Adversary queries model to reconstruct training data or determine if a record was in the training set.",controls:"Differential privacy during training, output perturbation, rate limiting, honest-but-curious modeling for sensitive domains."},{id:"a13",title:"Model extraction / theft",sev:"med",stride:["I"],codes:[{k:"atlas",v:"AML.T0024"}],desc:"Attacker collects high-volume query-response pairs to train a surrogate model.",controls:"Rate limits, API authentication with anomaly detection, watermarking, contractual ToS controls."},{id:"a14",title:"Evasion attack (adversarial examples)",sev:"med",stride:["T"],codes:[{k:"atlas",v:"AML.T0015"}],desc:"Adversary crafts inputs that cause misclassification (spam filters, fraud, malware classifiers).",controls:"Adversarial training, input preprocessing, ensemble models, monitoring for decision-boundary probing."},{id:"a15",title:"Jailbreak / alignment bypass",sev:"high",stride:["E","T"],codes:[{k:"atlas",v:"AML.T0054"},{k:"owasp",v:"LLM01"}],desc:"User bypasses safety alignment via role-play, encoding, or multi-turn manipulation to elicit prohibited output.",controls:"Layered classifiers on input and output, red team exercises against known jailbreak corpora, continuous monitoring for drift."}]},appsec:{label:"Application Security",walkthrough:[{id:"scope",title:"Frame the application",brief:"Application, version, users, data, environments.",narrative:["Write down the application, the version range being modeled, the environments (prod, non-prod if they hold real data), and the user populations. Public users, authenticated customers, internal employees, and admins each have different expectations and different abuse cases.","Identify the data: payment, PII, PHI, authentication secrets. The threat model's depth should match the data's sensitivity. An internal CRUD tool deserves less depth than a payment flow."],lookfor:["Clear user population breakdown — who can do what","Data sensitivity classes called out explicitly","Environment scope — non-prod with real data is in-scope, non-prod with synthetic data usually isn't"]},{id:"architecture",title:"Draw the architecture",brief:"Client → edge → app → data → third parties.",narrative:["Place the major components: browser/mobile client, edge (CDN, WAF), frontend / BFF, API tier, backend services, databases, caches, queues, and third-party SaaS integrations.","Include auth components as first-class assets: the identity provider, the session store, the secrets manager. Include the CI/CD pipeline as an asset — it's a production-privileged system, whether the team treats it that way or not."],lookfor:["Identity provider as its own asset","CI/CD pipeline as its own asset","Every third-party integration explicit — the ones teams forget cause the breaches"]},{id:"trust",title:"Identify trust boundaries",brief:"Client ↔ edge ↔ API ↔ service ↔ data ↔ third-party.",narrative:["The canonical boundaries: <strong>client ↔ edge</strong> (anyone on the internet), <strong>edge ↔ API</strong> (authentication happens here), <strong>API ↔ service</strong> (service-to-service auth), <strong>service ↔ data</strong> (least-privilege DB credentials), <strong>service ↔ third-party</strong> (data leaves your control).","For each boundary, the single question: <em>what authentication and authorization protects traffic crossing it?</em> Boundaries with only network-level protection are the ones that fall to SSRF, lateral movement, or insider threat."],lookfor:["Auth method named at every boundary","Service-to-service auth modeled (mTLS, workload identity, scoped tokens)","Third-party trust boundary — what happens if they're breached?"]},{id:"data",title:"Enumerate data flows",brief:"Protocol, authN, authZ, encryption, validation.",narrative:["For each flow, label: <strong>protocol</strong> (HTTPS, gRPC, WebSocket), <strong>authN</strong> (JWT, session cookie, mTLS, API key), <strong>authZ</strong> (where the decision is made), <strong>encryption</strong> (in transit, at rest), and <strong>input validation</strong> (on both ends, not just the edge).","Pay special attention to auth flows (login, password reset, MFA enrollment), payment flows, and admin actions. These are the OWASP Top 10's home turf."],lookfor:["AuthZ decision point named for every sensitive flow","Input validation on the server for every flow (client-side validation is UX, not a control)","Auth flows separately detailed — they're their own sub-model"]},{id:"identify",title:"Apply STRIDE and OWASP Top 10",brief:"Per-element STRIDE, then OWASP Top 10 coverage.",narrative:["For each asset and flow, walk STRIDE (Spoofing, Tampering, Repudiation, Info disclosure, DoS, Elevation of privilege) and pick the ones that apply. Then cross-check with OWASP Top 10 (web and API). Use the library's codes (A01-A10, API1-API10) to track coverage.","Resist the urge to tag everything with every category. A good threat is specific: it names the asset, the technique, and the outcome."],lookfor:["Broken access control (A01) considered on every authenticated endpoint","Injection (A03) considered anywhere user input reaches a parser","SSRF (A10) considered anywhere the app fetches URLs","Business logic abuse as distinct from OWASP Top 10 — the top 10 misses workflow flaws"]},{id:"controls",title:"Map existing controls",brief:"WAF, validation, authZ, output encoding, monitoring.",narrative:["For each threat, name the specific control. Not \"WAF\" — <em>WAF rule set X version Y with these custom rules</em>. Not \"input validation\" — <em>framework-level validator, schema Z</em>. Not \"monitoring\" — <em>Sentinel rule Q that fires on pattern R</em>.","Distinguish what's in code from what's in configuration from what's in pipeline. A control that lives in pipeline policy is different from one in application code — it fails differently."],lookfor:["SAST, DAST, SCA in CI with blocking thresholds","Security headers (CSP with nonces, HSTS, COOP) at the edge","Rate limits and abuse detection, not just authentication","Logging that supports IR — correlation IDs, user IDs, structured fields"]},{id:"residual",title:"Rate residual risk",brief:"Likelihood × impact after controls.",narrative:["Rate the risk after the controls are in place. Resist the urge to use CVSS as the residual rating — CVSS scores vulnerabilities, not threats. Use it as <em>input</em> (it informs impact) but let the threat model output be the threat rating.","Every open high-risk threat needs an owner and a due date. Every accepted risk needs an accepter (named human with signing authority) and a revisit date."],lookfor:["Owner and ETA for every open high","Accepter and revisit date for every accepted risk","\"Mitigated\" requires control verification evidence — not just control existence"]},{id:"review",title:"Integrate into the SDLC",brief:"When does this model get revisited?",narrative:["Threat models bind to the software, not the calendar. Trigger events: new data class introduced, new auth flow, new third party, new deployment target, major architecture refactor, post-incident.","Commit the JSON export next to the code it describes. The architecture PR reviewer should look at the threat model PR. Make it easy to find; make it harder to ignore."],lookfor:["Named owner (person, not team)","Trigger events listed, not a calendar cadence alone","Threat model artifact in the same repo as the architecture it describes"]}],threats:[{id:"p1",title:"Broken access control",sev:"high",stride:["E","I"],codes:[{k:"owasp",v:"A01"}],desc:"IDOR, path traversal, forced browsing, horizontal and vertical privilege escalation.",controls:"Deny by default, centralized authZ layer, object-level checks on every request, authZ-aware fuzz testing."},{id:"p2",title:"Cryptographic failures",sev:"high",stride:["I"],codes:[{k:"owasp",v:"A02"}],desc:"Weak or missing encryption, hardcoded keys, MD5/SHA1 for secrets, insecure randomness, missing TLS.",controls:"TLS 1.2+ with strong ciphers, KMS/HSM for keys, no secrets in code, platform crypto or libsodium, HSTS enforced."},{id:"p3",title:"Injection (SQL, NoSQL, command, LDAP)",sev:"high",stride:["T","E"],codes:[{k:"owasp",v:"A03"}],desc:"User input interpolated into queries or commands without parameterization.",controls:"Parameterized queries or ORM, context-aware output encoding, allow-list validation, least-privilege DB accounts."},{id:"p4",title:"Insecure design",sev:"med",stride:["T","E"],codes:[{k:"owasp",v:"A04"}],desc:"Missing rate limits, weak workflows (password reset via knowledge-based auth), no abuse-case coverage.",controls:"Threat modeling integrated into design, misuse cases in requirements, secure design patterns, reference architectures."},{id:"p5",title:"Security misconfiguration",sev:"high",stride:["I","E"],codes:[{k:"owasp",v:"A05"}],desc:"Default credentials, verbose errors, unnecessary features, missing security headers, outdated components.",controls:"Hardened baseline images, config-as-code, automated config scanning, minimal install, CSP and HSTS at edge."},{id:"p6",title:"Vulnerable and outdated components",sev:"high",stride:["T","E"],codes:[{k:"owasp",v:"A06"}],desc:"Dependencies with known CVEs in the application or its runtime.",controls:"SCA in CI (Dependabot, Snyk, GHAS), SBOM generation, patch SLAs, dependency allow-list, runtime vulnerability scanning."},{id:"p7",title:"Identification and authentication failures",sev:"high",stride:["S"],codes:[{k:"owasp",v:"A07"}],desc:"Credential stuffing, weak password policy, session fixation, missing MFA, predictable session IDs.",controls:"MFA, passkey / WebAuthn, rate-limit and lockout, session entropy audited, short-lived tokens, modern auth framework."},{id:"p8",title:"Software and data integrity failures",sev:"high",stride:["T"],codes:[{k:"owasp",v:"A08"}],desc:"Unsigned updates, insecure deserialization, compromised CI/CD pipeline, untrusted CDN.",controls:"Signed artifacts, SRI on CDN assets, avoid deserializing untrusted data, SLSA provenance, pipeline hardening."},{id:"p9",title:"Security logging and monitoring failures",sev:"med",stride:["R"],codes:[{k:"owasp",v:"A09"}],desc:"Insufficient logs, no alerting, no response plan, logs missing context to investigate.",controls:"Structured logs with correlation IDs, centralized SIEM, alerts on auth/authZ/admin actions, documented IR runbooks."},{id:"p10",title:"Server-side request forgery",sev:"high",stride:["I","E"],codes:[{k:"owasp",v:"A10"}],desc:"Application fetches attacker-controlled URLs, reaching internal services or cloud metadata.",controls:"URL allow-list, block private IP ranges, disable redirects, dedicated egress proxy, IMDSv2 on cloud instances."},{id:"p11",title:"Cross-site scripting",sev:"high",stride:["T","E"],codes:[{k:"owasp",v:"A03"}],desc:"Stored, reflected, or DOM-based XSS from untrusted data rendered without encoding.",controls:"Framework auto-escaping, CSP with nonces, HttpOnly cookies, DOMPurify for user HTML, avoid innerHTML."},{id:"p12",title:"Cross-site request forgery",sev:"med",stride:["T"],codes:[{k:"owasp",v:"A01"}],desc:"Authenticated user tricked into submitting unintended state-changing request.",controls:"SameSite=Strict or Lax cookies, CSRF tokens, origin / referer validation, re-auth on sensitive actions."},{id:"p13",title:"Business logic abuse",sev:"high",stride:["T","E"],codes:[{k:"owasp",v:"A04"}],desc:"Race conditions, negative prices, step skipping, coupon stacking — flaws in the intended workflow.",controls:"Server-side state machine, idempotency keys, transactional consistency, abuse-case testing, anomaly monitoring."},{id:"p14",title:"API — mass assignment",sev:"high",stride:["E","T"],codes:[{k:"owasp",v:"API3"}],desc:"API accepts extra fields (isAdmin, balance) and binds them directly to the model.",controls:"Explicit DTO or allow-list binding, separate read/write schemas, property-level authZ, API contract tests."},{id:"p15",title:"API — unrestricted resource consumption",sev:"med",stride:["D"],codes:[{k:"owasp",v:"API4"}],desc:"No rate limit, no page size cap, no query depth limit — enables DoS and cost attacks.",controls:"Per-identity rate limits, pagination defaults, GraphQL depth and complexity limits, timeout budgets, cost quotas."}]}};
+const state={domain:"cloud",modelName:"Untitled threat model",assets:[],flows:[],boundaries:[],applied:[],walkthroughNotes:{},walkthroughDone:{},currentStep:null,selection:null,tool:"select",pendingAsset:null,flowStart:null,rightTab:"library",librarySearch:""};
+const ASSET_DEFAULTS={actor:{w:160,h:78,typeLabel:"actor",icon:"◉"},service:{w:170,h:82,typeLabel:"service",icon:"▣"},data:{w:160,h:78,typeLabel:"datastore",icon:"◵"},model:{w:180,h:82,typeLabel:"model",icon:"✱"},external:{w:170,h:78,typeLabel:"external",icon:"◌"}};
+const uid=p=>p+"_"+Math.random().toString(36).slice(2,9);
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+function toast(msg,kind){const t=$("#toast");t.textContent=msg;t.className="toast show "+(kind||"");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),2400);}
+function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
+function truncate(s,n){s=String(s||"");return s.length>n?s.slice(0,n-1)+"…":s;}
+function capitalize(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+function slug(s){return String(s||"threatmodel").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"threatmodel";}
+function computeNextAction(){
+  const steps=FRAMEWORKS[state.domain].walkthrough;
+  const firstNotDone=steps.find(s=>!state.walkthroughDone[s.id]);
+  const currentId=state.currentStep||(firstNotDone?firstNotDone.id:steps[steps.length-1].id);
+  const current=steps.find(s=>s.id===currentId)||steps[0];
+  const idx=steps.indexOf(current);
+  let text,btnLabel,btnAction,hint;
+  const stepNum=String(idx+1).padStart(2,"0");
+  if(current.id==="scope"){
+    if(!state.modelName||state.modelName==="Untitled threat model"){
+      text="Name this engagement.";hint="Type a name in the left panel";btnLabel="Mark step 1 complete";
+      btnAction=()=>{state.walkthroughDone["scope"]=true;advanceStep();};
+    }else{
+      text="Good. Domain is "+FRAMEWORKS[state.domain].label+". Ready to draw?";
+      btnLabel="Continue →";btnAction=()=>{state.walkthroughDone["scope"]=true;advanceStep();};
+    }
+  }else if(current.id==="architecture"){
+    if(state.assets.length===0){
+      text="Place your first asset. Start with the user or the entry point.";
+      hint="Click Actor in the canvas toolbar, then click the canvas";
+      btnLabel="Skip for now";btnAction=()=>{state.walkthroughDone["architecture"]=true;advanceStep();};
+    }else if(state.assets.length<3){
+      text="Add a few more — compute, data store, and any third parties.";
+      hint=state.assets.length+" / ~5 assets placed";btnLabel="Enough, continue →";
+      btnAction=()=>{state.walkthroughDone["architecture"]=true;advanceStep();};
+    }else{
+      text="Architecture looks populated. Ready to draw trust boundaries?";
+      btnLabel="Continue →";btnAction=()=>{state.walkthroughDone["architecture"]=true;advanceStep();};
+    }
+  }else if(current.id==="trust"){
+    if(state.boundaries.length===0){
+      text="Wrap a trust zone around components that share a trust level.";
+      hint="Click ▢ Trust zone in the toolbar";btnLabel="Skip — no boundaries apply";
+      btnAction=()=>{state.walkthroughDone["trust"]=true;advanceStep();};
+    }else{
+      text=state.boundaries.length+" trust zone"+(state.boundaries.length>1?"s":"")+" placed. Next: data flows.";
+      btnLabel="Continue →";btnAction=()=>{state.walkthroughDone["trust"]=true;advanceStep();};
+    }
+  }else if(current.id==="data"){
+    if(state.flows.length===0&&state.assets.length>=2){
+      text="Connect assets with data flows.";hint="Click ↔ Flow, then click source and destination";
+      btnLabel="Skip for now";btnAction=()=>{state.walkthroughDone["data"]=true;advanceStep();};
+    }else if(state.flows.length>0){
+      text=state.flows.length+" flow"+(state.flows.length>1?"s":"")+" drawn. Click each to label it.";
+      btnLabel="Continue →";btnAction=()=>{state.walkthroughDone["data"]=true;advanceStep();};
+    }else{
+      text="Place at least two assets first so you have something to connect.";
+      btnLabel="Back to architecture";btnAction=()=>{state.currentStep="architecture";render();};
+    }
+  }else if(current.id==="identify"){
+    if(state.applied.length===0){
+      text="Click an asset or flow on the canvas, then apply threats from the Library.";
+      hint=state.selection?"Now pick threats on the right →":"Click something on the canvas";
+      btnLabel="Skip — no threats apply";btnAction=()=>{state.walkthroughDone["identify"]=true;advanceStep();};
+    }else{
+      text=state.applied.length+" threat"+(state.applied.length>1?"s":"")+" applied. Keep going or move on?";
+      btnLabel="Move to controls →";btnAction=()=>{state.walkthroughDone["identify"]=true;advanceStep();};
+    }
+  }else if(current.id==="controls"){
+    text="Click applied threats in the Selected tab. Edit the mitigation text for your environment.";
+    hint=state.applied.length+" threats need control review";btnLabel="Controls reviewed →";
+    btnAction=()=>{state.walkthroughDone["controls"]=true;advanceStep();};
+  }else if(current.id==="residual"){
+    const unrated=state.applied.filter(a=>!a.likelihood||!a.impact).length;
+    if(unrated>0){
+      text=unrated+" threat"+(unrated>1?"s":"")+" still unrated. Set likelihood and impact in the Selected tab.";
+      btnLabel="All rated →";btnAction=()=>{state.walkthroughDone["residual"]=true;advanceStep();};
+    }else{
+      text="All threats rated. Ready to define review cadence?";
+      btnLabel="Continue →";btnAction=()=>{state.walkthroughDone["residual"]=true;advanceStep();};
+    }
+  }else if(current.id==="review"){
+    text="Final step. Add notes on owner and revisit triggers, then export.";
+    btnLabel="Export the model";btnAction=()=>{state.walkthroughDone["review"]=true;exportMarkdown();};
+  }else{text="Keep going.";btnLabel="Next";btnAction=advanceStep;}
+  return{step:current,idx,text,btnLabel,btnAction,hint,stepNum};
+}
+function advanceStep(){
+  const steps=FRAMEWORKS[state.domain].walkthrough;
+  const nextUndone=steps.find(s=>!state.walkthroughDone[s.id]);
+  state.currentStep=nextUndone?nextUndone.id:steps[steps.length-1].id;
+  render();
+}
+function render(){renderNextBar();renderProgress();renderSteps();renderCanvas();renderRight();renderStatus();persist();}
+function renderNextBar(){
+  const n=computeNextAction();
+  $("#next-bar").innerHTML=`<div class="next-icon">${n.stepNum}</div><div class="next-label">Next</div><div class="next-text">${n.text}</div>${n.hint?`<div class="next-hint">${escapeHtml(n.hint)}</div>`:""}<button class="next-action-btn" id="next-btn">${escapeHtml(n.btnLabel)}</button>`;
+  $("#next-btn").addEventListener("click",n.btnAction);
+}
+function renderProgress(){
+  const steps=FRAMEWORKS[state.domain].walkthrough;
+  const currentId=state.currentStep||(steps.find(s=>!state.walkthroughDone[s.id])||steps[0]).id;
+  $("#progress-strip").innerHTML=steps.map(s=>{
+    const done=state.walkthroughDone[s.id];const current=s.id===currentId;
+    return `<div class="progress-cell ${done?'done':''} ${current?'current':''}" data-jump="${s.id}" title="${escapeHtml(s.title)}"></div>`;
+  }).join("");
+  $$("#progress-strip [data-jump]").forEach(el=>{
+    el.addEventListener("click",()=>{state.currentStep=el.getAttribute("data-jump");render();const c=document.querySelector(`.step[data-step="${state.currentStep}"]`);if(c)c.scrollIntoView({behavior:"smooth",block:"center"});});
+  });
+}
+function renderSteps(){
+  const steps=FRAMEWORKS[state.domain].walkthrough;
+  const currentId=state.currentStep||(steps.find(s=>!state.walkthroughDone[s.id])||steps[0]).id;
+  const scroll=$("#steps-scroll");
+  scroll.innerHTML=steps.map((s,i)=>{
+    const done=!!state.walkthroughDone[s.id];const isCurrent=s.id===currentId;
+    const notes=state.walkthroughNotes[s.id]||"";
+    const cls=[done?"done":"",isCurrent?"current":""].join(" ").trim();
+    return `<div class="step ${cls}" data-step="${s.id}">
+      <div class="step-head" data-head="${s.id}">
+        <div class="step-num">${String(i+1).padStart(2,"0")}</div>
+        <div class="step-info"><div class="step-title">${escapeHtml(s.title)}</div><div class="step-brief">${escapeHtml(s.brief)}</div></div>
+        <div class="step-check" data-check="${s.id}">${done?'✓':''}</div>
+      </div>
+      <div class="step-body">
+        <div class="step-narrative">${s.narrative.map(p=>`<p>${p}</p>`).join("")}</div>
+        <div class="step-lookfor"><div class="step-lookfor-label">What good looks like</div><ul class="step-lookfor-list">${s.lookfor.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul></div>
+        <div class="step-notes-label">Notes, decisions, open questions</div>
+        <textarea class="step-notes" data-notes="${s.id}" placeholder="What did you decide? What's still open?">${escapeHtml(notes)}</textarea>
+        <div class="step-actions">
+          ${done?`<button class="btn small" data-mark="${s.id}" data-val="open">Reopen</button>`:`<button class="btn primary small" data-mark="${s.id}" data-val="done">Mark complete</button>`}
+          ${i<steps.length-1?`<button class="btn ghost small" data-goto="${steps[i+1].id}">Next step →</button>`:""}
+        </div>
+      </div></div>`;
+  }).join("");
+  scroll.querySelectorAll("[data-head]").forEach(h=>{
+    h.addEventListener("click",e=>{if(e.target.hasAttribute("data-check"))return;state.currentStep=h.getAttribute("data-head");render();});
+  });
+  scroll.querySelectorAll("[data-check]").forEach(el=>{
+    el.addEventListener("click",e=>{e.stopPropagation();const id=el.getAttribute("data-check");state.walkthroughDone[id]=!state.walkthroughDone[id];render();});
+  });
+  scroll.querySelectorAll("[data-notes]").forEach(el=>{
+    el.addEventListener("input",()=>{state.walkthroughNotes[el.getAttribute("data-notes")]=el.value;persist();});
+  });
+  scroll.querySelectorAll("[data-mark]").forEach(el=>{
+    el.addEventListener("click",()=>{const id=el.getAttribute("data-mark");state.walkthroughDone[id]=el.getAttribute("data-val")==="done";if(state.walkthroughDone[id])advanceStep();else render();});
+  });
+  scroll.querySelectorAll("[data-goto]").forEach(el=>{
+    el.addEventListener("click",()=>{state.currentStep=el.getAttribute("data-goto");render();const c=document.querySelector(`.step[data-step="${state.currentStep}"]`);if(c)c.scrollIntoView({behavior:"smooth",block:"start"});});
+  });
+}
+function renderStatus(){
+  $("#statusbar-domain").textContent="Domain · "+FRAMEWORKS[state.domain].label;
+  $("#stat-assets").innerHTML=`<span class="stat-dot"></span>${state.assets.length} assets`;
+  $("#stat-flows").innerHTML=`<span class="stat-dot"></span>${state.flows.length} flows`;
+  $("#stat-threats").innerHTML=`<span class="stat-dot" style="background:var(--danger);"></span>${state.applied.length} threats`;
+  const open=state.applied.filter(a=>a.status!=="mitigated"&&a.status!=="accepted").length;
+  $("#stat-open").innerHTML=`<span class="stat-dot" style="background:var(--gold);"></span>${open} open`;
+  $("#strip-count").textContent=state.assets.length+(state.assets.length===1?" asset":" assets");
+  $("#tc-lib").textContent=FRAMEWORKS[state.domain].threats.length;
+  $("#tc-sum").textContent=state.applied.length;
+  $("#tc-sel").textContent=state.selection?"●":"·";
+}
+function renderCanvas(){
+  const boundaryLayer=$("#boundary-layer");const flowLayer=$("#flow-layer");const nodeLayer=$("#node-layer");
+  boundaryLayer.innerHTML=state.boundaries.map(b=>`<g><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" class="trust-boundary" rx="8"/><text x="${b.x+12}" y="${b.y+20}" class="trust-boundary-label">${escapeHtml(b.label||"Trust zone")}</text></g>`).join("");
+  flowLayer.innerHTML=state.flows.map(f=>{
+    const a=state.assets.find(x=>x.id===f.from);const b=state.assets.find(x=>x.id===f.to);
+    if(!a||!b)return "";
+    const[sx,sy,tx,ty]=edgePoints(a,b);
+    const selected=state.selection&&state.selection.type==="flow"&&state.selection.id===f.id;
+    const hasThreats=state.applied.some(x=>x.targetType==="flow"&&x.targetId===f.id);
+    const lineCls=`flow-line ${selected?'selected':''} ${hasThreats?'has-threats':''}`;
+    const mx=(sx+tx)/2,my=(sy+ty)/2;
+    return `<g class="flow-group" data-flow="${f.id}"><line x1="${sx}" y1="${sy}" x2="${tx}" y2="${ty}" class="flow-hit"/><line x1="${sx}" y1="${sy}" x2="${tx}" y2="${ty}" class="${lineCls}" marker-end="url(${hasThreats?'#arrow-danger':'#arrow'})"/>${f.label?`<text x="${mx}" y="${my-6}" class="flow-label" text-anchor="middle">${escapeHtml(truncate(f.label,34))}</text>`:""}</g>`;
+  }).join("");
+  nodeLayer.innerHTML=state.assets.map(a=>{
+    const selected=state.selection&&state.selection.type==="asset"&&state.selection.id===a.id;
+    const isFlowCandidate=state.tool==="add-flow"&&state.flowStart&&state.flowStart!==a.id;
+    const threatCount=state.applied.filter(x=>x.targetType==="asset"&&x.targetId===a.id).length;
+    const def=ASSET_DEFAULTS[a.type];
+    const cls=`node-rect ${selected?'selected':''} ${isFlowCandidate?'flow-start-candidate':''}`;
+    return `<g class="node-group" data-asset="${a.id}" transform="translate(${a.x},${a.y})"><rect class="${cls}" width="${a.w}" height="${a.h}" rx="6"/><text class="node-icon" x="${a.w/2}" y="25" text-anchor="middle" style="fill:var(--gold);font-size:17px;">${def.icon}</text><text class="node-type" x="${a.w/2}" y="41">${def.typeLabel}</text><text class="node-label" x="${a.w/2}" y="${a.h-18}">${escapeHtml(truncate(a.label,20))}</text>${threatCount>0?`<g class="node-badge"><circle cx="${a.w-12}" cy="12" r="9"/><text x="${a.w-12}" y="15.5">${threatCount}</text></g>`:""}</g>`;
+  }).join("");
+  nodeLayer.querySelectorAll("[data-asset]").forEach(g=>{const id=g.getAttribute("data-asset");g.addEventListener("mousedown",e=>onNodeMouseDown(e,id));});
+  flowLayer.querySelectorAll("[data-flow]").forEach(g=>{g.addEventListener("click",e=>{e.stopPropagation();state.selection={type:"flow",id:g.getAttribute("data-flow")};state.rightTab="selected";render();});});
+  $("#canvas-hint").classList.toggle("hidden",state.assets.length>0);
+}
+function edgePoints(a,b){const ax=a.x+a.w/2,ay=a.y+a.h/2,bx=b.x+b.w/2,by=b.y+b.h/2;const angle=Math.atan2(by-ay,bx-ax);const outA=rectEdge(a,angle);const outB=rectEdge(b,angle+Math.PI);return[outA.x,outA.y,outB.x,outB.y];}
+function rectEdge(rect,angle){const cx=rect.x+rect.w/2,cy=rect.y+rect.h/2,hw=rect.w/2,hh=rect.h/2;const dx=Math.cos(angle),dy=Math.sin(angle);const tx=dx===0?Infinity:hw/Math.abs(dx);const ty=dy===0?Infinity:hh/Math.abs(dy);const t=Math.min(tx,ty);return{x:cx+dx*t,y:cy+dy*t};}
+function renderRight(){
+  $$(".right-tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.rightTab));
+  const r=$("#right-content");
+  if(state.rightTab==="library")renderLibrary(r);
+  else if(state.rightTab==="selected")renderSelected(r);
+  else renderSummary(r);
+}
+function renderLibrary(container){
+  const threats=FRAMEWORKS[state.domain].threats;const search=state.librarySearch.toLowerCase();
+  const filtered=threats.filter(t=>!search||(t.title+" "+t.desc+" "+t.codes.map(c=>c.v).join(" ")).toLowerCase().includes(search));
+  const groups={high:[],med:[],low:[]};filtered.forEach(t=>groups[t.sev].push(t));
+  container.innerHTML=`<div class="search-bar"><input placeholder="Search threats, technique IDs…" id="library-search" value="${escapeHtml(state.librarySearch)}"/></div>${state.selection?"":`<div class="empty"><div class="title">Nothing selected</div><div class="sub">Click an asset or flow on the canvas. Then apply threats from this list.</div></div>`}<div class="list-scroll">${["high","med","low"].filter(s=>groups[s].length).map(sev=>`<div class="group-header">${sev==="high"?"High severity":sev==="med"?"Medium":"Low"}<span class="count">${groups[sev].length}</span></div>${groups[sev].map(t=>renderLibItem(t)).join("")}`).join("")}</div>`;
+  $("#library-search").addEventListener("input",e=>{state.librarySearch=e.target.value;renderLibrary(container);});
+  container.querySelectorAll("[data-apply]").forEach(btn=>{btn.addEventListener("click",e=>{e.stopPropagation();if(!state.selection){toast("Select an asset or flow first","err");return;}applyThreat(btn.getAttribute("data-apply"));});});
+}
+function renderLibItem(t){
+  const applied=state.selection&&state.applied.some(a=>a.threatId===t.id&&a.targetType===state.selection.type&&a.targetId===state.selection.id);
+  return `<div class="threat-item"><span class="sev ${t.sev}"></span><div class="title">${escapeHtml(t.title)}</div><div class="codes">${t.codes.map(c=>`<span class="code-tag ${c.k}">${c.k.toUpperCase()}·${c.v}</span>`).join("")}${t.stride.map(s=>`<span class="code-tag stride">STRIDE·${s}</span>`).join("")}</div><div class="desc">${escapeHtml(t.desc)}</div><button class="apply-btn ${applied?'applied':''}" data-apply="${t.id}">${applied?"✓ Applied":"+ Apply to selection"}</button></div>`;
+}
+function renderSelected(container){
+  if(!state.selection){container.innerHTML=`<div class="empty"><div class="title">Nothing selected</div><div class="sub">Click an asset or flow on the canvas to see its details and applied threats here.</div></div>`;return;}
+  if(state.selection.type==="asset"){
+    const a=state.assets.find(x=>x.id===state.selection.id);
+    if(!a){state.selection=null;return renderSelected(container);}
+    const applied=state.applied.filter(x=>x.targetType==="asset"&&x.targetId===a.id);
+    container.innerHTML=`<div class="selected-pane"><div class="selected-lbl">Asset · ${ASSET_DEFAULTS[a.type].typeLabel}</div><input class="selected-val" id="sel-name" value="${escapeHtml(a.label)}"/><div class="selected-controls"><select id="sel-type">${Object.keys(ASSET_DEFAULTS).map(k=>`<option value="${k}" ${k===a.type?'selected':''}>${ASSET_DEFAULTS[k].typeLabel}</option>`).join("")}</select><button class="btn danger ghost" id="sel-delete">Delete</button></div></div><div class="group-header">Applied threats<span class="count">${applied.length}</span></div><div class="list-scroll">${applied.length===0?`<div class="empty"><div class="title">No threats yet</div><div class="sub">Switch to the Library tab and apply threats that match this asset's reality.</div></div>`:applied.map(renderAppliedItem).join("")}</div>`;
+    $("#sel-name").addEventListener("input",e=>{a.label=e.target.value;render();});
+    $("#sel-type").addEventListener("change",e=>{a.type=e.target.value;render();});
+    $("#sel-delete").addEventListener("click",deleteSelected);
+    attachAppliedHandlers();
+  }else{
+    const f=state.flows.find(x=>x.id===state.selection.id);
+    if(!f){state.selection=null;return renderSelected(container);}
+    const applied=state.applied.filter(x=>x.targetType==="flow"&&x.targetId===f.id);
+    const from=state.assets.find(x=>x.id===f.from);const to=state.assets.find(x=>x.id===f.to);
+    container.innerHTML=`<div class="selected-pane"><div class="selected-lbl">Data flow</div><div class="selected-val" style="font-size:18px;">${escapeHtml(from?.label||"?")} → ${escapeHtml(to?.label||"?")}</div><input id="flow-label" placeholder="HTTPS · PII · OAuth · authZ at gateway" value="${escapeHtml(f.label||"")}" style="margin-top:14px;background:rgba(18,22,28,0.2);border:1px solid rgba(255,255,255,0.08);color:var(--text);font-family:'Manrope',sans-serif;font-weight:600;font-size:13px;padding:8px 10px;border-radius:10px;width:100%;"/><button class="btn danger ghost" id="sel-delete" style="margin-top:10px;width:100%;">Delete flow</button></div><div class="group-header">Applied threats<span class="count">${applied.length}</span></div><div class="list-scroll">${applied.length===0?`<div class="empty"><div class="title">No threats yet</div><div class="sub">Switch to the Library tab and apply threats that cross this boundary.</div></div>`:applied.map(renderAppliedItem).join("")}</div>`;
+    $("#flow-label").addEventListener("input",e=>{f.label=e.target.value;render();});
+    $("#sel-delete").addEventListener("click",deleteSelected);
+    attachAppliedHandlers();
+  }
+}
+function renderAppliedItem(ap){
+  const t=FRAMEWORKS[state.domain].threats.find(x=>x.id===ap.threatId);
+  if(!t)return "";
+  return `<div class="applied-item" data-applied="${ap.id}"><div class="ap-title">${escapeHtml(t.title)}</div><div class="ap-meta">${t.codes.map(c=>c.k.toUpperCase()+"·"+c.v).join(" · ")} · STRIDE ${t.stride.join("")}</div><textarea data-field="mitigation" placeholder="Controls for this specific context…">${escapeHtml(ap.mitigation||t.controls)}</textarea><div class="ap-grid"><select data-field="likelihood"><option value="">likelihood…</option><option value="low" ${ap.likelihood==='low'?'selected':''}>low</option><option value="med" ${ap.likelihood==='med'?'selected':''}>medium</option><option value="high" ${ap.likelihood==='high'?'selected':''}>high</option></select><select data-field="impact"><option value="">impact…</option><option value="low" ${ap.impact==='low'?'selected':''}>low</option><option value="med" ${ap.impact==='med'?'selected':''}>medium</option><option value="high" ${ap.impact==='high'?'selected':''}>high</option></select></div><div class="ap-grid" style="margin-top:6px;"><select data-field="status"><option value="open" ${ap.status==='open'?'selected':''}>status · open</option><option value="mitigated" ${ap.status==='mitigated'?'selected':''}>mitigated</option><option value="accepted" ${ap.status==='accepted'?'selected':''}>accepted</option><option value="transferred" ${ap.status==='transferred'?'selected':''}>transferred</option></select><input data-field="owner" placeholder="owner" value="${escapeHtml(ap.owner||"")}"/></div><button class="ap-remove" data-remove="${ap.id}">× Remove</button></div>`;
+}
+function attachAppliedHandlers(){
+  $$(".applied-item").forEach(el=>{
+    const apId=el.getAttribute("data-applied");
+    el.querySelectorAll("[data-field]").forEach(inp=>{
+      const update=()=>updateApplied(apId,inp.getAttribute("data-field"),inp.value);
+      inp.addEventListener("change",update);
+      if(inp.tagName==="TEXTAREA"||inp.tagName==="INPUT")inp.addEventListener("input",update);
+    });
+    const rm=el.querySelector("[data-remove]");
+    if(rm)rm.addEventListener("click",()=>{state.applied=state.applied.filter(a=>a.id!==apId);render();});
+  });
+}
+function updateApplied(id,field,value){const ap=state.applied.find(a=>a.id===id);if(!ap)return;ap[field]=value;persist();renderStatus();renderCanvas();}
+function renderSummary(container){
+  const stepsDone=Object.values(state.walkthroughDone).filter(Boolean).length;
+  const totalSteps=FRAMEWORKS[state.domain].walkthrough.length;
+  const open=state.applied.filter(a=>a.status!=="mitigated"&&a.status!=="accepted").length;
+  const mitigated=state.applied.filter(a=>a.status==="mitigated").length;
+  const byAsset={};state.applied.forEach(a=>{const k=a.targetType+":"+a.targetId;(byAsset[k]=byAsset[k]||[]).push(a);});
+  container.innerHTML=`<div class="summary-hero"><div class="summary-progress-ring"><em>${stepsDone}</em> / ${totalSteps}</div><div class="summary-progress-label">Walkthrough steps complete</div><div class="summary-stats"><div class="summary-stat open"><div class="n">${open}</div><div class="lbl">Open threats</div></div><div class="summary-stat mit"><div class="n">${mitigated}</div><div class="lbl">Mitigated</div></div></div></div><div class="coverage-list"><div class="head">Coverage by asset</div>${state.assets.length===0?'<div style="color:var(--text-faint);font-size:13px;">No assets modeled yet.</div>':state.assets.map(a=>{const c=(byAsset["asset:"+a.id]||[]).length;return `<div class="coverage-row"><span class="name">${ASSET_DEFAULTS[a.type].icon} ${escapeHtml(a.label)}</span><span class="n ${c?'has':''}">${c} threat${c===1?'':'s'}</span></div>`;}).join("")}</div><div class="coverage-list" style="padding-top:0;"><div class="head">Coverage by flow</div>${state.flows.length===0?'<div style="color:var(--text-faint);font-size:13px;">No flows yet.</div>':state.flows.map(f=>{const c=(byAsset["flow:"+f.id]||[]).length;const from=state.assets.find(a=>a.id===f.from)?.label||"?";const to=state.assets.find(a=>a.id===f.to)?.label||"?";return `<div class="coverage-row"><span class="name">${escapeHtml(from)} → ${escapeHtml(to)}</span><span class="n ${c?'has':''}">${c}</span></div>`;}).join("")}</div>`;
+}
+function getSvgPoint(evt){const svg=$("#canvas-svg");const pt=svg.createSVGPoint();pt.x=evt.clientX;pt.y=evt.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
+let dragState=null;
+function onNodeMouseDown(e,id){
+  e.stopPropagation();
+  const asset=state.assets.find(a=>a.id===id);if(!asset)return;
+  if(state.tool==="add-flow"){
+    if(!state.flowStart){state.flowStart=id;toast("Click destination asset","ok");renderCanvas();}
+    else if(state.flowStart!==id){state.flows.push({id:uid("f"),from:state.flowStart,to:id,label:""});state.flowStart=null;state.tool="select";updateToolbar();render();}
+    return;
+  }
+  state.selection={type:"asset",id};state.rightTab="selected";
+  const pt=getSvgPoint(e);
+  dragState={offsetX:pt.x-asset.x,offsetY:pt.y-asset.y,nodeId:id,startX:asset.x,startY:asset.y,moved:false};
+  render();
+}
+document.addEventListener("mousemove",e=>{if(!dragState)return;const pt=getSvgPoint(e);const a=state.assets.find(x=>x.id===dragState.nodeId);if(!a)return;const nx=Math.max(0,Math.round((pt.x-dragState.offsetX)/10)*10);const ny=Math.max(0,Math.round((pt.y-dragState.offsetY)/10)*10);if(nx!==a.x||ny!==a.y)dragState.moved=true;a.x=nx;a.y=ny;renderCanvas();});
+document.addEventListener("mouseup",()=>{if(dragState){dragState=null;persist();}});
+$("#canvas-svg").addEventListener("click",e=>{
+  if(e.target.closest("[data-asset]")||e.target.closest("[data-flow]"))return;
+  if(state.tool==="add-asset"&&state.pendingAsset){
+    const pt=getSvgPoint(e);const def=ASSET_DEFAULTS[state.pendingAsset];const id=uid("a");
+    const count=state.assets.filter(a=>a.type===state.pendingAsset).length+1;
+    state.assets.push({id,type:state.pendingAsset,label:capitalize(state.pendingAsset)+" "+count,x:Math.max(0,pt.x-def.w/2),y:Math.max(0,pt.y-def.h/2),w:def.w,h:def.h});
+    state.selection={type:"asset",id};state.rightTab="selected";state.tool="select";state.pendingAsset=null;updateToolbar();render();
+  }else if(state.tool==="add-boundary"){
+    const pt=getSvgPoint(e);const label=prompt("Trust zone label (e.g. 'Public internet', 'VNet prod'):","Trust zone");
+    if(label!==null){state.boundaries.push({id:uid("b"),x:pt.x-220,y:pt.y-140,w:440,h:280,label});state.tool="select";updateToolbar();render();}
+  }else{state.selection=null;render();}
+});
+function updateToolbar(){
+  $$(".canvas-toolbar .tool-btn").forEach(b=>b.classList.remove("active"));
+  $("#canvas-svg").classList.remove("mode-add-asset","mode-add-flow");
+  if(state.tool==="select")$("#tool-select").classList.add("active");
+  else if(state.tool==="add-flow"){$("#tool-flow").classList.add("active");$("#canvas-svg").classList.add("mode-add-flow");}
+  else if(state.tool==="add-boundary"){$("#tool-boundary").classList.add("active");$("#canvas-svg").classList.add("mode-add-asset");}
+  else if(state.tool==="add-asset"){$$(".canvas-toolbar [data-asset]").forEach(b=>{if(b.dataset.asset===state.pendingAsset)b.classList.add("active");});$("#canvas-svg").classList.add("mode-add-asset");}
+}
+$$(".canvas-toolbar [data-asset]").forEach(btn=>{btn.addEventListener("click",()=>{state.tool="add-asset";state.pendingAsset=btn.dataset.asset;updateToolbar();toast("Click the canvas to place","ok");});});
+$("#tool-select").addEventListener("click",()=>{state.tool="select";state.flowStart=null;updateToolbar();renderCanvas();});
+$("#tool-flow").addEventListener("click",()=>{if(state.assets.length<2){toast("Place at least two assets first","err");return;}state.tool="add-flow";state.flowStart=null;updateToolbar();toast("Click source, then destination","ok");});
+$("#tool-boundary").addEventListener("click",()=>{state.tool="add-boundary";updateToolbar();toast("Click canvas to place the trust zone","ok");});
+document.addEventListener("keydown",e=>{
+  if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;
+  if((e.key==="Delete"||e.key==="Backspace")&&state.selection){e.preventDefault();deleteSelected();}
+  if(e.key==="Escape"){state.tool="select";state.pendingAsset=null;state.flowStart=null;updateToolbar();state.selection=null;render();}
+});
+function deleteSelected(){
+  if(!state.selection)return;
+  if(state.selection.type==="asset"){
+    state.assets=state.assets.filter(a=>a.id!==state.selection.id);
+    state.flows=state.flows.filter(f=>f.from!==state.selection.id&&f.to!==state.selection.id);
+    state.applied=state.applied.filter(a=>!(a.targetType==="asset"&&a.targetId===state.selection.id));
+  }else{
+    state.flows=state.flows.filter(f=>f.id!==state.selection.id);
+    state.applied=state.applied.filter(a=>!(a.targetType==="flow"&&a.targetId===state.selection.id));
+  }
+  state.selection=null;render();
+}
+function applyThreat(threatId){
+  const existing=state.applied.find(a=>a.threatId===threatId&&a.targetType===state.selection.type&&a.targetId===state.selection.id);
+  if(existing){toast("Already applied");return;}
+  const threat=FRAMEWORKS[state.domain].threats.find(t=>t.id===threatId);
+  state.applied.push({id:uid("ap"),threatId,targetType:state.selection.type,targetId:state.selection.id,mitigation:threat.controls,likelihood:threat.sev==="high"?"med":"low",impact:threat.sev==="high"?"high":"med",status:"open",owner:""});
+  toast("Threat applied","ok");render();
+}
+$$("#domain-switch button").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    const newDomain=btn.dataset.domain;if(newDomain===state.domain)return;
+    if(state.applied.length>0&&!confirm("Switching domain changes the threat library. Diagram and applied threats stay. Continue?"))return;
+    state.domain=newDomain;state.currentStep=null;
+    $$("#domain-switch button").forEach(b=>b.classList.toggle("active",b===btn));
+    render();
+  });
+});
+$$(".right-tab").forEach(b=>b.addEventListener("click",()=>{state.rightTab=b.dataset.tab;render();}));
+$("#model-name").addEventListener("input",e=>{state.modelName=e.target.value;persist();renderNextBar();});
+$("#btn-welcome").addEventListener("click",()=>$("#welcome").classList.add("open"));
+$("#welcome-skip").addEventListener("click",()=>$("#welcome").classList.remove("open"));
+$("#welcome-start").addEventListener("click",()=>{$("#welcome").classList.remove("open");try{localStorage.setItem("tm_welcomed","1");}catch(e){}});
+$("#btn-reset").addEventListener("click",()=>{if(!confirm("Reset the model? Clears assets, flows, threats. Keeps walkthrough notes."))return;state.assets=[];state.flows=[];state.boundaries=[];state.applied=[];state.selection=null;state.currentStep=null;render();});
+$("#btn-export-json").addEventListener("click",exportJSON);
+$("#btn-export-md").addEventListener("click",exportMarkdown);
+$("#btn-export-pdf").addEventListener("click",exportPrint);
+$("#btn-import").addEventListener("click",openImport);
+$("#modal-close").addEventListener("click",()=>$("#modal").classList.remove("open"));
+function exportJSON(){const json=JSON.stringify(serialize(),null,2);showModal("JSON export",`<pre>${escapeHtml(json)}</pre>`,[{label:"Copy",handler:()=>{navigator.clipboard.writeText(json);toast("Copied","ok");}},{label:"Download",primary:true,handler:()=>downloadFile(slug(state.modelName)+".json",json,"application/json")}]);}
+function exportMarkdown(){const md=buildMarkdown();showModal("Markdown report",`<pre>${escapeHtml(md)}</pre>`,[{label:"Copy",handler:()=>{navigator.clipboard.writeText(md);toast("Copied","ok");}},{label:"Download",primary:true,handler:()=>downloadFile(slug(state.modelName)+".md",md,"text/markdown")}]);}
+function exportPrint(){buildPrintReport();toast("Choose 'Save as PDF' in the dialog","ok");setTimeout(()=>window.print(),300);}
+function flowDesc(id){const f=state.flows.find(x=>x.id===id);if(!f)return "";const from=state.assets.find(a=>a.id===f.from)?.label;const to=state.assets.find(a=>a.id===f.to)?.label;return `${from} → ${to}${f.label?` (${f.label})`:""}`;}
+function buildMarkdown(){
+  const dom=FRAMEWORKS[state.domain];const now=new Date().toISOString().slice(0,10);
+  let md=`# ${state.modelName}\n\n`;
+  md+=`**Domain:** ${dom.label}  \n**Date:** ${now}  \n**Assets:** ${state.assets.length} · **Flows:** ${state.flows.length} · **Threats:** ${state.applied.length}\n\n`;
+  md+=`## Walkthrough\n\n`;
+  dom.walkthrough.forEach((s,i)=>{const done=state.walkthroughDone[s.id]?"✓":"○";md+=`### ${i+1}. ${s.title} ${done}\n\n_${s.brief}_\n\n`;if(state.walkthroughNotes[s.id])md+=`${state.walkthroughNotes[s.id]}\n\n`;});
+  md+=`## Assets\n\n`;
+  if(state.assets.length===0)md+="_None._\n\n";
+  else{md+=`| # | Type | Label |\n|---|------|-------|\n`;state.assets.forEach((a,i)=>md+=`| ${i+1} | ${ASSET_DEFAULTS[a.type].typeLabel} | ${a.label} |\n`);md+="\n";}
+  md+=`## Data flows\n\n`;
+  if(state.flows.length===0)md+="_None._\n\n";
+  else{md+=`| From | To | Label |\n|------|----|----|\n`;state.flows.forEach(f=>{const from=state.assets.find(a=>a.id===f.from)?.label||"?";const to=state.assets.find(a=>a.id===f.to)?.label||"?";md+=`| ${from} | ${to} | ${f.label||"—"} |\n`;});md+="\n";}
+  if(state.boundaries.length){md+=`## Trust zones\n\n`;state.boundaries.forEach(b=>md+=`- ${b.label}\n`);md+="\n";}
+  md+=`## Threats\n\n`;
+  if(state.applied.length===0)md+="_None applied._\n\n";
+  else{state.applied.forEach((ap,i)=>{const t=dom.threats.find(x=>x.id===ap.threatId);if(!t)return;const target=ap.targetType==="asset"?state.assets.find(a=>a.id===ap.targetId)?.label:flowDesc(ap.targetId);md+=`### ${i+1}. ${t.title}\n\n**Target:** ${target||"(missing)"} (${ap.targetType})  \n**References:** ${t.codes.map(c=>c.k.toUpperCase()+":"+c.v).join(", ")}  \n**STRIDE:** ${t.stride.join(", ")} · **Severity:** ${t.sev} · **Likelihood:** ${ap.likelihood||"—"} · **Impact:** ${ap.impact||"—"}  \n**Status:** ${ap.status} · **Owner:** ${ap.owner||"—"}\n\n_Description._ ${t.desc}\n\n_Mitigation._ ${ap.mitigation||t.controls}\n\n---\n\n`;});}
+  const coverage={};state.applied.forEach(ap=>{const t=dom.threats.find(x=>x.id===ap.threatId);if(!t)return;t.codes.forEach(c=>(coverage[c.k]=coverage[c.k]||new Set()).add(c.v));});
+  if(Object.keys(coverage).length){md+=`## Framework coverage\n\n`;Object.keys(coverage).forEach(k=>md+=`- **${k.toUpperCase()}:** ${[...coverage[k]].join(", ")}\n`);md+="\n";}
+  md+=`---\n\n_Generated by ThreatModel Workbench._\n`;return md;
+}
+function buildPrintReport(){
+  const dom=FRAMEWORKS[state.domain];const now=new Date().toISOString().slice(0,10);
+  const byAsset={};state.applied.forEach(a=>{const k=a.targetType+":"+a.targetId;(byAsset[k]=byAsset[k]||[]).push(a);});
+  $("#print-report").innerHTML=`<h1>${escapeHtml(state.modelName)}</h1><div class="meta-block">Domain: ${dom.label} · Date: ${now} · Assets: ${state.assets.length} · Flows: ${state.flows.length} · Threats: ${state.applied.length}</div><h2>Architecture overview</h2><p>See canvas diagram on the preceding page.</p><h2>Walkthrough</h2>${dom.walkthrough.map((s,i)=>`<h3>${i+1}. ${escapeHtml(s.title)} ${state.walkthroughDone[s.id]?'✓':'○'}</h3><p><em>${escapeHtml(s.brief)}</em></p>${state.walkthroughNotes[s.id]?`<p>${escapeHtml(state.walkthroughNotes[s.id]).replace(/\n/g,'<br>')}</p>`:''}`).join("")}<h2>Assets</h2>${state.assets.length===0?'<p><em>None.</em></p>':`<table><thead><tr><th>#</th><th>Type</th><th>Label</th><th>Threats</th></tr></thead><tbody>${state.assets.map((a,i)=>`<tr><td>${i+1}</td><td>${ASSET_DEFAULTS[a.type].typeLabel}</td><td>${escapeHtml(a.label)}</td><td>${(byAsset['asset:'+a.id]||[]).length}</td></tr>`).join("")}</tbody></table>`}<h2>Data flows</h2>${state.flows.length===0?'<p><em>None.</em></p>':`<table><thead><tr><th>From</th><th>To</th><th>Label</th></tr></thead><tbody>${state.flows.map(f=>`<tr><td>${escapeHtml(state.assets.find(a=>a.id===f.from)?.label||'?')}</td><td>${escapeHtml(state.assets.find(a=>a.id===f.to)?.label||'?')}</td><td>${escapeHtml(f.label||'—')}</td></tr>`).join("")}</tbody></table>`}<h2>Threats</h2>${state.applied.length===0?'<p><em>None applied.</em></p>':state.applied.map((ap,i)=>{const t=dom.threats.find(x=>x.id===ap.threatId);if(!t)return '';const target=ap.targetType==="asset"?state.assets.find(a=>a.id===ap.targetId)?.label:flowDesc(ap.targetId);return `<div class="threat-block"><h3>${i+1}. ${escapeHtml(t.title)}</h3><div class="codes">${t.codes.map(c=>c.k.toUpperCase()+':'+c.v).join(' · ')} · STRIDE: ${t.stride.join(',')}</div><p><strong>Target:</strong> ${escapeHtml(target||'(missing)')} (${ap.targetType}) · <strong>Severity:</strong> ${t.sev} · <strong>Likelihood:</strong> ${ap.likelihood||'—'} · <strong>Impact:</strong> ${ap.impact||'—'} · <strong>Status:</strong> ${ap.status} · <strong>Owner:</strong> ${escapeHtml(ap.owner||'—')}</p><p><em>${escapeHtml(t.desc)}</em></p><p><strong>Mitigation.</strong> ${escapeHtml(ap.mitigation||t.controls)}</p></div>`;}).join("")}`;
+}
+function openImport(){
+  showModal("Import JSON",`<p style="color:var(--text-dim);font-size:13px;margin-bottom:12px;">Paste a previously-exported model JSON. This replaces the current model.</p><textarea id="import-text" style="width:100%;height:260px;background:rgba(18,22,28,0.2);border:1px solid rgba(255,255,255,0.08);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:11px;padding:12px;border-radius:10px;" placeholder='{ "modelName": "...", "domain": "cloud" }'></textarea>`,[
+    {label:"Load file…",handler:()=>{const inp=document.createElement("input");inp.type="file";inp.accept=".json,application/json";inp.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$("#import-text").value=r.result;};r.readAsText(f);};inp.click();}},
+    {label:"Import",primary:true,handler:()=>{const txt=$("#import-text").value.trim();if(!txt){toast("Nothing to import","err");return;}try{deserialize(JSON.parse(txt));$("#modal").classList.remove("open");render();toast("Imported","ok");}catch(err){toast("Invalid JSON: "+err.message,"err");}}}
+  ]);
+}
+function serialize(){return{modelName:state.modelName,domain:state.domain,exportedAt:new Date().toISOString(),version:2,assets:state.assets,flows:state.flows,boundaries:state.boundaries,applied:state.applied,walkthroughNotes:state.walkthroughNotes,walkthroughDone:state.walkthroughDone,currentStep:state.currentStep};}
+function deserialize(obj){state.modelName=obj.modelName||"Imported model";state.domain=obj.domain||"cloud";state.assets=obj.assets||[];state.flows=obj.flows||[];state.boundaries=obj.boundaries||[];state.applied=obj.applied||[];state.walkthroughNotes=obj.walkthroughNotes||{};state.walkthroughDone=obj.walkthroughDone||{};state.currentStep=obj.currentStep||null;state.selection=null;$("#model-name").value=state.modelName;$$("#domain-switch button").forEach(b=>b.classList.toggle("active",b.dataset.domain===state.domain));}
+function showModal(title,bodyHtml,buttons){$("#modal-title").textContent=title;$("#modal-body").innerHTML=bodyHtml;$("#modal-foot").innerHTML="";buttons.forEach(b=>{const btn=document.createElement("button");btn.className="btn"+(b.primary?" primary":"");btn.textContent=b.label;btn.addEventListener("click",b.handler);$("#modal-foot").appendChild(btn);});$("#modal").classList.add("open");}
+function downloadFile(name,content,mime){const blob=new Blob([content],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(url),100);toast("Downloaded "+name,"ok");}
+const LS_KEY="tm_workbench_v2";
+function persist(){try{if(typeof window!=="undefined"&&window.localStorage)localStorage.setItem(LS_KEY,JSON.stringify(serialize()));}catch(e){}}
+function restore(){try{if(typeof window!=="undefined"&&window.localStorage){const raw=localStorage.getItem(LS_KEY);if(raw){deserialize(JSON.parse(raw));return true;}}}catch(e){}return false;}
+(function boot(){const hadState=restore();let hasWelcomed=false;try{hasWelcomed=localStorage.getItem("tm_welcomed")==="1";}catch(e){}if(!hasWelcomed&&!hadState)$("#welcome").classList.add("open");render();})();
+</script>
+</body>
+</html>
