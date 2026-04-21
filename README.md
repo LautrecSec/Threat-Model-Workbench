@@ -175,7 +175,3 @@ If you want the site to open directly at the root URL:
 - This is a client-side tool with no backend
 - Imports and exports happen in the browser
 - Browser local storage is per browser, so use JSON export for durable backups
-
-## License
-
-Add your preferred license here if you plan to publish the repository publicly.
